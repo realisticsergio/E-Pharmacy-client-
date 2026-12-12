@@ -2649,3 +2649,169 @@ p {
     padding: 12px 32px;
   }
 }
+
+/* ==========================================================================
+   Auth modal (Figma frames "pop up": Log in / Sign Up)
+   ========================================================================== */
+
+.auth-modal {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.auth-modal__overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  background: rgba(29, 30, 33, 0.45);
+  cursor: default;
+}
+
+.auth-modal__box {
+  position: relative;
+  width: 463px;
+  max-width: 100%;
+  margin: auto;
+  border-radius: 20px;
+  background: var(--white);
+  padding: 50px 70px;
+}
+
+.auth-modal__box form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.auth-modal__close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.auth-modal h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 32px;
+  text-align: center;
+}
+
+.auth-modal__lead {
+  max-width: 280px;
+  margin: 14px 0 25px;
+  color: #6a6a6f;
+  font-size: 16px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.auth-modal__fields {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-modal__fields input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid rgba(29, 30, 33, 0.1);
+  border-radius: 60px;
+  background: var(--white);
+  padding: 0 18px;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.auth-modal__fields input::placeholder {
+  color: rgba(29, 30, 33, 0.4);
+}
+
+.auth-modal__fields input:focus {
+  border-color: var(--green);
+  outline: none;
+}
+
+.auth-modal__error {
+  margin-top: 14px;
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.auth-modal__submit {
+  width: 100%;
+  margin-top: 25px;
+  border-radius: 60px;
+  background: var(--green);
+  padding: 13px 24px;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.auth-modal__submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-modal__switch {
+  margin-top: 14px;
+  background: transparent;
+  padding: 0;
+  color: rgba(29, 30, 33, 0.4);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.auth-modal__switch:hover {
+  color: var(--green);
+}
+
+@media (max-width: 480px) {
+  .auth-modal__box {
+    width: 343px;
+    padding: 40px 31.5px;
+  }
+
+  .auth-modal__close {
+    top: 16px;
+    right: 16px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .auth-modal__close img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .auth-modal__lead {
+    margin-bottom: 25px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .auth-modal__fields {
+    gap: 10px;
+  }
+}

@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { ProductCard } from '@/components/product-card';
 import { getProduct } from '@/lib/api';
 import { demoProducts } from '@/lib/demo-data';
+import { isLoggedIn, openAuthModal } from '@/lib/auth-modal';
 import type { CartItem, Product } from '@/lib/types';
 
 export default function ProductDetailsPage() {
@@ -27,6 +28,11 @@ export default function ProductDetailsPage() {
   }, [params.id]);
 
   const addToCart = () => {
+    if (!isLoggedIn()) {
+      openAuthModal({ onSuccess: addToCart });
+      return;
+    }
+
     let cart: CartItem[] = [];
     try {
       cart = JSON.parse(

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { logout } from '@/lib/api';
 import type { AuthUser, CartItem } from '@/lib/types';
+import { AuthModal } from './auth-modal';
 import { Logo } from './logo';
 
 const navigation = [
@@ -225,6 +226,7 @@ export function SiteHeader() {
           </aside>
         </div>
       ) : null}
+      <AuthModal />
     </>
   );
 }

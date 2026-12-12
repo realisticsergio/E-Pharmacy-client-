@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { authorizedRequest } from '@/lib/api';
+import { isLoggedIn, openAuthModal } from '@/lib/auth-modal';
 import type { CartItem, Product } from '@/lib/types';
 
 function readCart(): CartItem[] {
@@ -22,6 +23,11 @@ function formatPrice(price: number) {
 
 export function ProductCard({ product }: { product: Product }) {
   const addToCart = async () => {
+    if (!isLoggedIn()) {
+      openAuthModal({ onSuccess: () => void addToCart() });
+      return;
+    }
+
     const cart = readCart();
     const existing = cart.find((item) => item.product._id === product._id);
 
