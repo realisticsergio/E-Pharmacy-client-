@@ -42,6 +42,7 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const closeMenu = () => setMenuOpen(false);
 
   useEffect(() => {
     const sync = () => {
@@ -61,70 +62,169 @@ export function SiteHeader() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+    const onResize = () => {
+      if (window.innerWidth > 900) {
+        setMenuOpen(false);
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [menuOpen]);
+
   return (
-    <header className={`site-header ${isHome ? 'site-header--hero' : ''}`}>
-      <div className="container container--narrow site-header__inner">
-        <Logo light={isHome} />
+    <>
+      <header className={`site-header ${isHome ? 'site-header--hero' : ''}`}>
+        <div className="container container--narrow site-header__inner">
+          <Logo light={isHome} />
 
-        <nav
-          className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`}
-          aria-label="Main navigation"
-        >
-          {navigation.map((item) => (
-            <Link
-              className={pathname === item.href ? 'is-active' : ''}
-              href={item.href}
-              key={item.href}
-              onClick={() => setMenuOpen(false)}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="header-actions">
-          <Link className="cart-button" href="/cart" aria-label="Cart">
-            <Image src="/icons/cart.svg" alt="" width={44} height={44} />
-            <span>{cartCount}</span>
-          </Link>
-
-          {user ? (
-            <div className="user-area">
-              <span className="user-avatar" title={user.name}>
-                {user.name.slice(0, 1).toUpperCase()}
-              </span>
-              <button
-                className="logout-button"
-                type="button"
-                onClick={() => void logout()}
+          <nav className="main-nav" aria-label="Main navigation">
+            {navigation.map((item) => (
+              <Link
+                className={pathname === item.href ? 'is-active' : ''}
+                href={item.href}
+                key={item.href}
               >
-                Log out
-              </button>
-            </div>
-          ) : (
-            <div className="auth-links">
-              <Link className="auth-links__register" href="/register">
-                Register
+                {item.label}
               </Link>
-              <Link className="auth-links__login" href="/login">
-                Login
-              </Link>
-            </div>
-          )}
+            ))}
+          </nav>
 
-          <button
-            className="menu-button"
-            type="button"
-            aria-label="Toggle navigation"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((value) => !value)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
+          <div className="header-actions">
+            <Link className="cart-button" href="/cart" aria-label="Cart">
+              <Image src="/icons/cart.svg" alt="" width={44} height={44} />
+              <span>{cartCount}</span>
+            </Link>
+
+            {user ? (
+              <div className="user-area">
+                <span className="user-avatar" title={user.name}>
+                  {user.name.slice(0, 1).toUpperCase()}
+                </span>
+                <button
+                  className="logout-button"
+                  type="button"
+                  onClick={() => void logout()}
+                >
+                  Log out
+                </button>
+              </div>
+            ) : (
+              <div className="auth-links">
+                <Link className="auth-links__register" href="/register">
+                  Register
+                </Link>
+                <Link className="auth-links__login" href="/login">
+                  Login
+                </Link>
+              </div>
+            )}
+
+            <button
+              className="menu-button"
+              type="button"
+              aria-label="Open menu"
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <span aria-hidden="true" />
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      {menuOpen ? (
+        <div
+          className="drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
+          <button
+            className="drawer__overlay"
+            type="button"
+            aria-label="Close menu"
+            onClick={closeMenu}
+          />
+          <aside className="drawer__panel">
+            <button
+              className="drawer__close"
+              type="button"
+              aria-label="Close menu"
+              onClick={closeMenu}
+            >
+              <Image
+                src="/icons/menu-close.svg"
+                alt=""
+                width={32}
+                height={32}
+              />
+            </button>
+
+            <nav className="drawer__nav" aria-label="Mobile navigation">
+              {navigation.map((item) => (
+                <Link
+                  className={pathname === item.href ? 'is-active' : ''}
+                  href={item.href}
+                  key={item.href}
+                  onClick={closeMenu}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="drawer__actions">
+              {user ? (
+                <button
+                  className="drawer__button"
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    void logout();
+                  }}
+                >
+                  Log out
+                </button>
+              ) : (
+                <>
+                  <Link
+                    className="drawer__button"
+                    href="/register"
+                    onClick={closeMenu}
+                  >
+                    Register
+                  </Link>
+                  <Link
+                    className="drawer__link"
+                    href="/login"
+                    onClick={closeMenu}
+                  >
+                    Login
+                  </Link>
+                </>
+              )}
+            </div>
+          </aside>
+        </div>
+      ) : null}
+    </>
   );
 }

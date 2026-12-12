@@ -1275,34 +1275,6 @@ p {
   border-color: rgba(241, 241, 241, 0.5);
 }
 
-.menu-button {
-  display: none;
-  width: 40px;
-  height: 40px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border-radius: 50%;
-  background: var(--mint);
-  cursor: pointer;
-}
-
-.menu-button span {
-  width: 18px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--ink);
-}
-
-.site-header--hero .menu-button {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.site-header--hero .menu-button span {
-  background: var(--white);
-}
-
 /* Home: hero */
 
 .home-hero {
@@ -1877,37 +1849,7 @@ p {
   }
 
   .site-header .main-nav {
-    position: absolute;
-    top: 76px;
-    right: 20px;
-    left: 20px;
     display: none;
-    width: auto;
-    height: auto;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    border-radius: 18px;
-    background: var(--white);
-    box-shadow: var(--shadow);
-    padding: 14px;
-  }
-
-  .site-header .main-nav--open {
-    display: flex;
-  }
-
-  .site-header .main-nav a:nth-child(n) {
-    width: auto;
-    height: 44px;
-    justify-content: flex-start;
-    margin-left: 0;
-    padding: 0 14px;
-  }
-
-  .site-header .main-nav a::before {
-    inset: 0;
-    border-radius: 11px;
   }
 
   .menu-button {
@@ -2513,5 +2455,197 @@ p {
   .pagination {
     flex-wrap: wrap;
     gap: 16px;
+  }
+}
+
+/* ==========================================================================
+   Tablet / mobile menu: side drawer (Figma frames "Menu", "Menu_log out")
+   ========================================================================== */
+
+.menu-button {
+  display: none;
+  width: 32px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.menu-button span {
+  width: 32px;
+  height: 26px;
+  background: var(--ink);
+  mask: url('/icons/menu-burger.svg') center / 32px 26px no-repeat;
+}
+
+.site-header--hero .menu-button span {
+  background: var(--white);
+}
+
+.drawer {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+}
+
+.drawer__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: rgba(29, 30, 33, 0.45);
+  cursor: default;
+}
+
+.drawer__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 334px;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--green);
+}
+
+.drawer__close {
+  position: absolute;
+  top: 39px;
+  right: 32px;
+  display: flex;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.drawer__nav {
+  position: relative;
+  width: 134px;
+  height: 142px;
+  margin: 350px auto 0;
+  background: url('/icons/menu-union.svg') center / 134px 142px no-repeat;
+}
+
+.drawer__nav a {
+  position: absolute;
+  left: 50%;
+  min-width: 80px;
+  border-radius: 24px;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 14px;
+  text-align: center;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.drawer__nav a:nth-child(1) {
+  top: 8px;
+}
+
+.drawer__nav a:nth-child(2) {
+  top: 56px;
+}
+
+.drawer__nav a:nth-child(3) {
+  top: 104px;
+}
+
+.drawer__nav a.is-active {
+  background: var(--green);
+  color: var(--white);
+}
+
+.drawer__actions {
+  position: absolute;
+  right: 0;
+  bottom: 64px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.drawer__button {
+  border: 1px solid rgba(241, 241, 241, 0.5);
+  border-radius: 60px;
+  padding: 15px 32px;
+  background: transparent;
+  color: #f1f1f1;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.drawer__link {
+  color: #f1f1f1;
+  font-size: 14px;
+  line-height: 1;
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .site-header .site-header__inner {
+    min-height: 100px;
+  }
+
+  .menu-button {
+    display: flex;
+  }
+
+  .site-header .user-area {
+    display: none;
+  }
+
+  .site-header--hero .cart-button {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-header .site-header__inner {
+    min-height: 82px;
+  }
+
+  .logo {
+    gap: 12px;
+    font-size: 16px;
+    letter-spacing: -0.48px;
+  }
+
+  .logo__mark {
+    width: 32px;
+    height: 32px;
+    mask-size: 32px 32px;
+  }
+
+  .drawer__panel {
+    width: 210px;
+  }
+
+  .drawer__close {
+    top: 31px;
+    right: 20px;
+  }
+
+  .drawer__nav {
+    margin-top: 260px;
+  }
+
+  .drawer__actions {
+    bottom: 40px;
+    width: 127px;
+    margin: 0 auto;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .drawer__button {
+    padding: 12px 32px;
   }
 }
