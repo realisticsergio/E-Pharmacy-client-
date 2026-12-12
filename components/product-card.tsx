@@ -16,6 +16,10 @@ function readCart(): CartItem[] {
   }
 }
 
+function formatPrice(price: number) {
+  return Number.isInteger(price) ? String(price) : price.toFixed(2);
+}
+
 export function ProductCard({ product }: { product: Product }) {
   const addToCart = async () => {
     const cart = readCart();
@@ -48,34 +52,25 @@ export function ProductCard({ product }: { product: Product }) {
     }
   };
 
-  const discountedPrice =
-    product.discount > 0
-      ? product.price * (1 - product.discount / 100)
-      : product.price;
-
   return (
     <article className="product-card">
       <Link className="product-card__image" href={`/medicine/${product._id}`}>
-        {product.discount > 0 && (
-          <span className="discount-badge">-{product.discount}%</span>
-        )}
         <Image
           src={product.photo}
           alt={product.name}
           width={280}
-          height={220}
+          height={280}
           unoptimized
         />
       </Link>
       <div className="product-card__body">
-        <div>
-          <h3>{product.name}</h3>
+        <div className="product-card__text">
+          <h3 title={product.name}>{product.name}</h3>
           <p>{product.supplier || product.brand}</p>
         </div>
-        <div className="product-card__price">
-          <strong>৳{discountedPrice.toFixed(2)}</strong>
-          {product.discount > 0 && <s>৳{product.price.toFixed(2)}</s>}
-        </div>
+        <strong className="product-card__price">
+          ৳{formatPrice(product.price)}
+        </strong>
         <div className="product-card__actions">
           <button type="button" onClick={addToCart}>
             Add to cart

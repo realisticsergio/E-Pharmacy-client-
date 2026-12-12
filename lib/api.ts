@@ -44,6 +44,10 @@ export function getProducts(query = '') {
   return request<CollectionResponse<Product>>(`/products${query}`);
 }
 
+export function getProductCategories() {
+  return request<{ data: string[] }>('/products/categories');
+}
+
 export function getProduct(id: string) {
   return request<{ data: Product }>(`/products/${id}`);
 }
@@ -96,4 +100,20 @@ export function saveSession(session: AuthResponse) {
   window.localStorage.setItem('epharmacy_refresh_token', session.refreshToken);
   window.localStorage.setItem('epharmacy_user', JSON.stringify(session.user));
   window.dispatchEvent(new Event('epharmacy-auth-change'));
+}
+
+export function clearSession() {
+  window.localStorage.removeItem('epharmacy_access_token');
+  window.localStorage.removeItem('epharmacy_refresh_token');
+  window.localStorage.removeItem('epharmacy_user');
+  window.dispatchEvent(new Event('epharmacy-auth-change'));
+}
+
+export async function logout() {
+  try {
+    await authorizedRequest<unknown>('/user/logout');
+  } catch {
+    // The local session is cleared even when the API is unreachable.
+  }
+  clearSession();
 }

@@ -1,114 +1,171 @@
 'use client';
 
+import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 
+import { Pagination } from '@/components/pagination';
 import { ProductCard } from '@/components/product-card';
-import { getProducts } from '@/lib/api';
+import { getProductCategories, getProducts } from '@/lib/api';
 import { demoProducts } from '@/lib/demo-data';
 import type { Product } from '@/lib/types';
 
+const PAGE_SIZE = 12;
+
+interface Filters {
+  search: string;
+  category: string;
+}
+
+const demoCategories = [
+  ...new Set(demoProducts.map((product) => product.category)),
+].sort();
+
+/** Same filtering and paging the API does, used while the API is offline. */
+function filterDemoProducts(filters: Filters, discount: string | null) {
+  const search = filters.search.toLowerCase().trim();
+  return demoProducts.filter(
+    (product) =>
+      product.name.toLowerCase().includes(search) &&
+      (!filters.category || product.category === filters.category) &&
+      (!discount || product.discount === Number(discount)),
+  );
+}
+
 function MedicineCatalog() {
   const searchParams = useSearchParams();
-  const [products, setProducts] = useState<Product[]>(demoProducts);
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All');
-  const [loading, setLoading] = useState(true);
   const discount = searchParams.get('discount');
 
+  const [categories, setCategories] = useState<string[]>(demoCategories);
+  const [draft, setDraft] = useState<Filters>({ search: '', category: '' });
+  const [filters, setFilters] = useState<Filters>({ search: '', category: '' });
+  const [page, setPage] = useState(1);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    const params = new URLSearchParams({ limit: '100' });
+    getProductCategories()
+      .then((response) => {
+        if (response.data.length) setCategories(response.data);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(PAGE_SIZE),
+    });
+    if (filters.search.trim()) params.set('search', filters.search.trim());
+    if (filters.category) params.set('category', filters.category);
     if (discount) params.set('discount', discount);
 
     getProducts(`?${params.toString()}`)
       .then((response) => {
-        if (response.data.length) setProducts(response.data);
+        if (cancelled) return;
+        setProducts(response.data);
+        setTotalPages(response.meta?.totalPages ?? 1);
       })
-      .catch(() => undefined)
-      .finally(() => setLoading(false));
-  }, [discount]);
+      .catch(() => {
+        if (cancelled) return;
+        const matches = filterDemoProducts(filters, discount);
+        const offset = (page - 1) * PAGE_SIZE;
+        setProducts(matches.slice(offset, offset + PAGE_SIZE));
+        setTotalPages(Math.max(1, Math.ceil(matches.length / PAGE_SIZE)));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-  const categories = useMemo(
-    () => ['All', ...new Set(products.map((product) => product.category))],
-    [products],
-  );
-  const filtered = useMemo(
-    () =>
-      products.filter((product) => {
-        const matchesSearch = product.name
-          .toLowerCase()
-          .includes(search.toLowerCase().trim());
-        const matchesCategory =
-          category === 'All' || product.category === category;
-        const matchesDiscount =
-          !discount || product.discount === Number(discount);
-        return matchesSearch && matchesCategory && matchesDiscount;
-      }),
-    [category, discount, products, search],
-  );
+    return () => {
+      cancelled = true;
+    };
+  }, [discount, filters, page]);
+
+  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoading(true);
+    setPage(1);
+    setFilters(draft);
+  };
+
+  const changePage = (nextPage: number) => {
+    setLoading(true);
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
-    <main className="catalog-page">
-      <section className="page-hero page-hero--catalog">
-        <div className="container">
-          <span className="eyebrow">Medicine catalog</span>
-          <h1>Choose your medicine</h1>
-          <p>Search by name or narrow the catalog by category.</p>
-        </div>
-      </section>
+    <main className="medicine-page">
+      <div className="medicine-page__inner">
+        <h1>Medicine</h1>
 
-      <section className="section section--catalog">
-        <div className="container">
-          <div className="catalog-toolbar">
-            <label className="search-field">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-4-4" />
-              </svg>
-              <input
-                type="search"
-                placeholder="Search medicine"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
-            <div className="category-tabs" aria-label="Product categories">
-              {categories.map((item) => (
-                <button
-                  className={category === item ? 'is-active' : ''}
-                  key={item}
-                  type="button"
-                  onClick={() => setCategory(item)}
-                >
-                  {item}
-                </button>
+        <form className="medicine-filters" onSubmit={applyFilters}>
+          <label className="medicine-select">
+            <select
+              aria-label="Product category"
+              className={draft.category ? 'has-value' : ''}
+              value={draft.category}
+              onChange={(event) =>
+                setDraft({ ...draft, category: event.target.value })
+              }
+            >
+              <option value="">Product category</option>
+              {categories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
               ))}
-            </div>
-          </div>
+            </select>
+            <Image
+              src="/icons/chevron-down.svg"
+              alt=""
+              width={16}
+              height={16}
+            />
+          </label>
 
-          <div className="catalog-summary">
-            <p>
-              <strong>{filtered.length}</strong> products found
-              {discount ? ` with ${discount}% discount` : ''}
-            </p>
-            {loading && <span>Checking live catalog…</span>}
-          </div>
+          <label className="medicine-search">
+            <input
+              type="search"
+              placeholder="Search medicine"
+              value={draft.search}
+              onChange={(event) =>
+                setDraft({ ...draft, search: event.target.value })
+              }
+            />
+            <Image src="/icons/search.svg" alt="" width={16} height={16} />
+          </label>
 
-          {filtered.length ? (
-            <div className="product-grid product-grid--catalog">
-              {filtered.map((product) => (
-                <ProductCard key={product._id} product={product} />
-              ))}
-            </div>
-          ) : (
-            <div className="empty-state">
-              <span>⌕</span>
-              <h2>No medicine found</h2>
-              <p>Try another product name or category.</p>
-            </div>
-          )}
-        </div>
-      </section>
+          <button className="medicine-filter-button" type="submit">
+            <Image src="/icons/filter.svg" alt="" width={14} height={14} />
+            Filter
+          </button>
+        </form>
+
+        {products.length ? (
+          <div
+            className={`medicine-grid ${loading ? 'is-loading' : ''}`}
+            aria-busy={loading}
+          >
+            {products.map((product) => (
+              <ProductCard key={product._id} product={product} />
+            ))}
+          </div>
+        ) : loading ? (
+          <p className="medicine-status">Loading…</p>
+        ) : (
+          <div className="empty-state">
+            <span>⌕</span>
+            <h2>Nothing was found for your request</h2>
+            <p>Try another product name or category.</p>
+          </div>
+        )}
+
+        <Pagination page={page} totalPages={totalPages} onChange={changePage} />
+      </div>
     </main>
   );
 }

@@ -1,9 +1,11 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { logout } from '@/lib/api';
 import type { AuthUser, CartItem } from '@/lib/types';
 import { Logo } from './logo';
 
@@ -82,19 +84,23 @@ export function SiteHeader() {
 
         <div className="header-actions">
           <Link className="cart-button" href="/cart" aria-label="Cart">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20 8H7" />
-              <circle cx="10" cy="20" r="1" />
-              <circle cx="17" cy="20" r="1" />
-            </svg>
-            {cartCount > 0 && <span>{cartCount}</span>}
+            <Image src="/icons/cart.svg" alt="" width={44} height={44} />
+            <span>{cartCount}</span>
           </Link>
 
           {user ? (
-            <Link className="user-pill" href="/cart">
-              <span>{user.name.slice(0, 1).toUpperCase()}</span>
-              {user.name.split(' ')[0]}
-            </Link>
+            <div className="user-area">
+              <span className="user-avatar" title={user.name}>
+                {user.name.slice(0, 1).toUpperCase()}
+              </span>
+              <button
+                className="logout-button"
+                type="button"
+                onClick={() => void logout()}
+              >
+                Log out
+              </button>
+            </div>
           ) : (
             <div className="auth-links">
               <Link className="auth-links__register" href="/register">
