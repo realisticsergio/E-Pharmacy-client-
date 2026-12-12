@@ -66,7 +66,11 @@ export default function MedicineStorePage() {
           </div>
           <div className="pharmacy-grid pharmacy-grid--catalog">
             {filtered.map((pharmacy) => (
-              <PharmacyCard key={pharmacy._id} pharmacy={pharmacy} />
+              <PharmacyCard
+                key={pharmacy._id}
+                pharmacy={pharmacy}
+                showVisitButton
+              />
             ))}
           </div>
         </div>

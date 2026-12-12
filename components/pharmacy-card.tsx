@@ -1,40 +1,66 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 import type { Pharmacy } from '@/lib/types';
 
-export function PharmacyCard({ pharmacy }: { pharmacy: Pharmacy }) {
+interface PharmacyCardProps {
+  pharmacy: Pharmacy;
+  showVisitButton?: boolean;
+}
+
+export function PharmacyCard({
+  pharmacy,
+  showVisitButton = false,
+}: PharmacyCardProps) {
+  const isOpen = pharmacy.status === 'OPEN';
+  const rating = Number(pharmacy.rating.toFixed(1));
+
   return (
     <article className="pharmacy-card">
-      <div className="pharmacy-card__heading">
-        <div className="pharmacy-symbol" aria-hidden="true">
-          <span />
-          <span />
-        </div>
-        <div>
-          <h3>{pharmacy.name}</h3>
-          <span
-            className={`status-badge ${
-              pharmacy.status === 'OPEN' ? 'is-open' : 'is-closed'
-            }`}
-          >
-            {pharmacy.status === 'OPEN' ? 'Open' : 'Closed'}
-          </span>
-        </div>
+      <Link
+        aria-label={`${pharmacy.name} details`}
+        className="pharmacy-card__link"
+        href={`/medicine-store/${pharmacy._id}`}
+      />
+
+      <span className="pharmacy-card__stripe pharmacy-card__stripe--one" />
+      <span className="pharmacy-card__stripe pharmacy-card__stripe--two" />
+      <span className="pharmacy-card__stripe pharmacy-card__stripe--three" />
+
+      <h3 title={pharmacy.name}>{pharmacy.name}</h3>
+
+      <div className="pharmacy-card__meta">
+        <span className="pharmacy-card__rating">
+          <Image src="/icons/star.svg" alt="" width={16} height={16} />
+          {rating}
+        </span>
+        <span className={`status-badge ${isOpen ? 'is-open' : 'is-closed'}`}>
+          {isOpen ? 'open' : 'close'}
+        </span>
       </div>
-      <div className="pharmacy-card__details">
+
+      <div className="pharmacy-card__row">
+        <Image src="/icons/map-pin.svg" alt="" width={18} height={18} />
         <p>
-          <span aria-hidden="true">⌖</span>
-          {pharmacy.address}, {pharmacy.city}
-        </p>
-        <p>
-          <span aria-hidden="true">☎</span>
-          {pharmacy.phone}
+          {pharmacy.address}
+          <br />
+          {pharmacy.city}
         </p>
       </div>
-      <div className="pharmacy-card__footer">
-        <span>★ {pharmacy.rating.toFixed(1)}</span>
-        <Link href={`/medicine-store/${pharmacy._id}`}>Visit store</Link>
+
+      <div className="pharmacy-card__row">
+        <Image src="/icons/phone.svg" alt="" width={18} height={18} />
+        <p>{pharmacy.phone}</p>
       </div>
+
+      {showVisitButton && (
+        <Link
+          className="pharmacy-card__visit"
+          href={`/medicine-store/${pharmacy._id}`}
+        >
+          Visit Store
+        </Link>
+      )}
     </article>
   );
 }

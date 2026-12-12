@@ -9,8 +9,8 @@ import { Logo } from './logo';
 
 const navigation = [
   { href: '/', label: 'Home' },
-  { href: '/medicine', label: 'Medicine' },
   { href: '/medicine-store', label: 'Medicine store' },
+  { href: '/medicine', label: 'Medicine' },
 ];
 
 function readCartCount() {
@@ -36,6 +36,7 @@ function readUser() {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const isHome = pathname === '/';
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -59,11 +60,14 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className="site-header">
-      <div className="container site-header__inner">
-        <Logo />
+    <header className={`site-header ${isHome ? 'site-header--hero' : ''}`}>
+      <div className="container container--narrow site-header__inner">
+        <Logo light={isHome} />
 
-        <nav className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`}>
+        <nav
+          className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`}
+          aria-label="Main navigation"
+        >
           {navigation.map((item) => (
             <Link
               className={pathname === item.href ? 'is-active' : ''}
@@ -93,9 +97,12 @@ export function SiteHeader() {
             </Link>
           ) : (
             <div className="auth-links">
-              <Link href="/login">Log in</Link>
-              <span>/</span>
-              <Link href="/register">Register</Link>
+              <Link className="auth-links__register" href="/register">
+                Register
+              </Link>
+              <Link className="auth-links__login" href="/login">
+                Login
+              </Link>
             </div>
           )}
 

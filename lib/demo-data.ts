@@ -138,19 +138,22 @@ export const demoReviews: CustomerReview[] = [
   {
     _id: 'review-maria',
     name: 'Maria Tkachuk',
+    photo: '/images/review-1.png',
     testimonial:
-      'The ordering process was clear and quick. I found everything I needed and the whole experience felt friendly and reliable.',
+      'I recently used this medical platform to book an appointment with a specialist, and I was impressed by how easy and user-friendly the process was. Highly recommended!',
   },
   {
     _id: 'review-sergey',
     name: 'Sergey Rybachok',
+    photo: '/images/review-2.png',
     testimonial:
-      'A very convenient way to browse medicines and find a nearby pharmacy. The interface is simple and easy to understand.',
+      'I had a great experience using this medical platform to access my health records. This platform is a game-changer for managing my healthcare needs.',
   },
   {
     _id: 'review-natalia',
     name: 'Natalia Chatuk',
+    photo: '/images/review-3.png',
     testimonial:
-      'I liked how fast it was to compare products, add them to my cart and see all order details in one place.',
+      'I recently had a virtual appointment with my doctor through this medical platform, and I was pleasantly surprised by how seamless the experience was.',
   },
 ];
