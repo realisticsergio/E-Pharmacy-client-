@@ -54,9 +54,9 @@ export default function HomePage() {
 
   useEffect(() => {
     Promise.all([getNearestPharmacies(), getCustomerReviews()])
-      .then(([pharmacyResponse, reviewResponse]) => {
-        if (pharmacyResponse.data.length) setPharmacies(pharmacyResponse.data);
-        if (reviewResponse.data.length) setReviews(reviewResponse.data);
+      .then(([nearest, customerReviews]) => {
+        if (nearest.length) setPharmacies(nearest);
+        if (customerReviews.length) setReviews(customerReviews);
       })
       .catch(() => undefined);
   }, []);

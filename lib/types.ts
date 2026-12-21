@@ -8,7 +8,7 @@ export interface Product {
   price: number;
   category: string;
   discount: number;
-  rating: number;
+  rating?: number;
   description?: string;
 }
 
@@ -18,8 +18,8 @@ export interface Pharmacy {
   address: string;
   city: string;
   phone: string;
-  rating: number;
-  status: 'OPEN' | 'CLOSE';
+  rating?: number;
+  status?: 'OPEN' | 'CLOSE';
 }
 
 export interface CustomerReview {
@@ -32,16 +32,6 @@ export interface CustomerReview {
 export interface CartItem {
   product: Product;
   quantity: number;
-}
-
-export interface CollectionResponse<T> {
-  data: T[];
-  meta?: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
 }
 
 export interface AuthUser {

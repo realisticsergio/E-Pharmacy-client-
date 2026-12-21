@@ -6,28 +6,92 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { ProductCard } from '@/components/product-card';
-import { getProduct } from '@/lib/api';
+import { ApiError, getProduct, getProducts } from '@/lib/api';
 import { demoProducts } from '@/lib/demo-data';
 import { isLoggedIn, openAuthModal } from '@/lib/auth-modal';
+import { formatPrice, formatRating } from '@/lib/format';
 import type { CartItem, Product } from '@/lib/types';
+import { canOptimizeImage } from '@/lib/images';
+
+type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
 export default function ProductDetailsPage() {
   const params = useParams<{ id: string }>();
-  const fallback =
-    demoProducts.find((item) => item._id === params.id) ?? demoProducts[0];
-  const [product, setProduct] = useState<Product>(fallback);
+  const demoProduct = demoProducts.find((item) => item._id === params.id);
+  const [product, setProduct] = useState<Product | null>(demoProduct ?? null);
+  const [state, setState] = useState<LoadState>(
+    demoProduct ? 'ready' : 'loading',
+  );
+  const [related, setRelated] = useState<Product[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
   useEffect(() => {
-    if (!params.id.startsWith('demo-')) {
-      getProduct(params.id)
-        .then((response) => setProduct(response.data))
-        .catch(() => undefined);
-    }
-  }, [params.id]);
+    if (demoProduct) return;
+    let cancelled = false;
+
+    getProduct(params.id)
+      .then((item) => {
+        if (cancelled) return;
+        setProduct(item);
+        setState('ready');
+        return getProducts({ category: item.category, limit: 4 }).then(
+          (response) => {
+            if (!cancelled) {
+              setRelated(
+                response.products
+                  .filter((other) => other._id !== item._id)
+                  .slice(0, 3),
+              );
+            }
+          },
+        );
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        // 400 = malformed ObjectId, 404 = no such product.
+        const status = error instanceof ApiError ? error.status : 0;
+        setState(status === 400 || status === 404 ? 'not-found' : 'error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [params.id, demoProduct]);
+
+  if (!product) {
+    return (
+      <main className="details-page">
+        <div className="container empty-state">
+          {state === 'loading' ? (
+            <p>Loading product…</p>
+          ) : (
+            <>
+              <h2>
+                {state === 'not-found'
+                  ? 'Product not found'
+                  : 'Could not load this product'}
+              </h2>
+              <p>
+                {state === 'not-found'
+                  ? 'The product may have been removed or the link is wrong.'
+                  : 'Please check your connection and try again.'}
+              </p>
+              <Link className="text-link" href="/medicine">
+                Back to catalog
+              </Link>
+            </>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  const rating = formatRating(product.rating);
+  const relatedProducts = demoProduct ? demoProducts.slice(1, 4) : related;
 
   const addToCart = () => {
+    if (!product) return;
     if (!isLoggedIn()) {
       openAuthModal({ onSuccess: addToCart });
       return;
@@ -72,7 +136,8 @@ export default function ProductDetailsPage() {
             alt={product.name}
             width={520}
             height={480}
-            unoptimized
+            sizes="(max-width: 900px) 100vw, 520px"
+            unoptimized={!canOptimizeImage(product.photo)}
             priority
           />
         </div>
@@ -82,12 +147,14 @@ export default function ProductDetailsPage() {
           <p className="product-details__supplier">
             Supplied by {product.supplier || product.brand}
           </p>
-          <div className="rating-row">
-            <span>★★★★★</span>
-            <strong>{product.rating.toFixed(1)}</strong>
-          </div>
+          {rating && (
+            <div className="rating-row">
+              <span>★★★★★</span>
+              <strong>{rating}</strong>
+            </div>
+          )}
           <div className="product-details__price">
-            <strong>৳{product.price.toFixed(2)}</strong>
+            <strong>৳{formatPrice(product.price)}</strong>
             <span>{product.stock} items available</span>
           </div>
           <p className="product-details__description">
@@ -107,7 +174,11 @@ export default function ProductDetailsPage() {
               <button
                 type="button"
                 onClick={() =>
-                  setQuantity((value) => Math.min(product.stock, value + 1))
+                  setQuantity((value) =>
+                    product.stock > 0
+                      ? Math.min(product.stock, value + 1)
+                      : value + 1,
+                  )
                 }
               >
                 +
@@ -139,21 +210,23 @@ export default function ProductDetailsPage() {
         </div>
       </section>
 
-      <section className="section section--soft">
-        <div className="container">
-          <div className="section-heading">
-            <div>
-              <h2>You may also like</h2>
-              <p>More everyday healthcare essentials.</p>
+      {relatedProducts.length > 0 && (
+        <section className="section section--soft">
+          <div className="container">
+            <div className="section-heading">
+              <div>
+                <h2>You may also like</h2>
+                <p>More everyday healthcare essentials.</p>
+              </div>
+            </div>
+            <div className="product-grid">
+              {relatedProducts.map((item) => (
+                <ProductCard key={item._id} product={item} />
+              ))}
             </div>
           </div>
-          <div className="product-grid">
-            {demoProducts.slice(1, 4).map((item) => (
-              <ProductCard key={item._id} product={item} />
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
     </main>
   );
 }

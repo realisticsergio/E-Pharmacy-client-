@@ -12,9 +12,9 @@ export default function MedicineStorePage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    getPharmacies('?limit=100')
-      .then((response) => {
-        if (response.data.length) setPharmacies(response.data);
+    getPharmacies()
+      .then((list) => {
+        if (list.length) setPharmacies(list);
       })
       .catch(() => undefined);
   }, []);

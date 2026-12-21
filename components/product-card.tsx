@@ -5,7 +5,9 @@ import Link from 'next/link';
 
 import { authorizedRequest } from '@/lib/api';
 import { isLoggedIn, openAuthModal } from '@/lib/auth-modal';
+import { formatPrice } from '@/lib/format';
 import type { CartItem, Product } from '@/lib/types';
+import { canOptimizeImage } from '@/lib/images';
 
 function readCart(): CartItem[] {
   try {
@@ -15,10 +17,6 @@ function readCart(): CartItem[] {
   } catch {
     return [];
   }
-}
-
-function formatPrice(price: number) {
-  return Number.isInteger(price) ? String(price) : price.toFixed(2);
 }
 
 export function ProductCard({ product }: { product: Product }) {
@@ -66,7 +64,8 @@ export function ProductCard({ product }: { product: Product }) {
           alt={product.name}
           width={280}
           height={280}
-          unoptimized
+          sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 280px"
+          unoptimized={!canOptimizeImage(product.photo)}
         />
       </Link>
       <div className="product-card__body">

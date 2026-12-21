@@ -46,27 +46,25 @@ function MedicineCatalog() {
 
   useEffect(() => {
     getProductCategories()
-      .then((response) => {
-        if (response.data.length) setCategories(response.data);
+      .then((list) => {
+        if (list.length) setCategories(list);
       })
       .catch(() => undefined);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    const params = new URLSearchParams({
-      page: String(page),
-      limit: String(PAGE_SIZE),
-    });
-    if (filters.search.trim()) params.set('search', filters.search.trim());
-    if (filters.category) params.set('category', filters.category);
-    if (discount) params.set('discount', discount);
 
-    getProducts(`?${params.toString()}`)
+    getProducts({
+      name: filters.search,
+      category: filters.category,
+      page,
+      limit: PAGE_SIZE,
+    })
       .then((response) => {
         if (cancelled) return;
-        setProducts(response.data);
-        setTotalPages(response.meta?.totalPages ?? 1);
+        setProducts(response.products);
+        setTotalPages(response.totalPages);
       })
       .catch(() => {
         if (cancelled) return;

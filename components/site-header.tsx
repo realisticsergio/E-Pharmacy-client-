@@ -16,6 +16,16 @@ const navigation = [
   { href: '/medicine', label: 'Medicine' },
 ];
 
+// Home matches only `/`; other sections stay active on their nested routes
+// (`/medicine/[id]`), and the `/` guard keeps `/medicine` from matching
+// `/medicine-store`.
+function isActiveLink(pathname: string, href: string) {
+  if (href === '/') {
+    return pathname === '/';
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 function readCartCount() {
   try {
     const cart = JSON.parse(
@@ -99,7 +109,10 @@ export function SiteHeader() {
           <nav className="main-nav" aria-label="Main navigation">
             {navigation.map((item) => (
               <Link
-                className={pathname === item.href ? 'is-active' : ''}
+                aria-current={
+                  isActiveLink(pathname, item.href) ? 'page' : undefined
+                }
+                className={isActiveLink(pathname, item.href) ? 'is-active' : ''}
                 href={item.href}
                 key={item.href}
               >
@@ -182,7 +195,12 @@ export function SiteHeader() {
             <nav className="drawer__nav" aria-label="Mobile navigation">
               {navigation.map((item) => (
                 <Link
-                  className={pathname === item.href ? 'is-active' : ''}
+                  aria-current={
+                    isActiveLink(pathname, item.href) ? 'page' : undefined
+                  }
+                  className={
+                    isActiveLink(pathname, item.href) ? 'is-active' : ''
+                  }
                   href={item.href}
                   key={item.href}
                   onClick={closeMenu}

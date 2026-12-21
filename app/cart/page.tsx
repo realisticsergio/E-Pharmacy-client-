@@ -6,6 +6,8 @@ import { FormEvent, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { authorizedRequest } from '@/lib/api';
 import type { CartItem } from '@/lib/types';
+import { formatPrice } from '@/lib/format';
+import { canOptimizeImage } from '@/lib/images';
 
 function readCartSnapshot() {
   return window.localStorage.getItem('epharmacy_demo_cart') ?? '[]';
@@ -40,7 +42,10 @@ export default function CartPage() {
 
   const total = useMemo(
     () =>
-      items.reduce((sum, item) => sum + item.product.price * item.quantity, 0),
+      items.reduce(
+        (sum, item) => sum + Number(item.product.price) * item.quantity,
+        0,
+      ),
     [items],
   );
 
@@ -125,14 +130,17 @@ export default function CartPage() {
                         alt={item.product.name}
                         width={92}
                         height={92}
-                        unoptimized
+                        unoptimized={!canOptimizeImage(item.product.photo)}
                       />
                     </div>
                     <div className="cart-item__main">
                       <h3>{item.product.name}</h3>
                       <p>{item.product.supplier}</p>
                       <strong>
-                        ৳{(item.product.price * item.quantity).toFixed(2)}
+                        ৳
+                        {formatPrice(
+                          Number(item.product.price) * item.quantity,
+                        )}
                       </strong>
                     </div>
                     <div className="quantity-control">
