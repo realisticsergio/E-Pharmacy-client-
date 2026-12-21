@@ -1,32 +1,31 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { EmptyState, LoadError, SkeletonList } from '@/components/load-state';
 import { PharmacyCard } from '@/components/pharmacy-card';
 import { getPharmacies } from '@/lib/api';
-import { demoPharmacies } from '@/lib/demo-data';
-import type { Pharmacy } from '@/lib/types';
+import { useApiData } from '@/lib/use-api-data';
+
+function storeCountLabel(count: number) {
+  return `${count} ${count === 1 ? 'store' : 'stores'} available`;
+}
 
 export default function MedicineStorePage() {
-  const [pharmacies, setPharmacies] = useState<Pharmacy[]>(demoPharmacies);
+  const { data: pharmacies, error, loading, retry } = useApiData(getPharmacies);
   const [search, setSearch] = useState('');
+  const query = search.toLowerCase().trim();
 
-  useEffect(() => {
-    getPharmacies()
-      .then((list) => {
-        if (list.length) setPharmacies(list);
-      })
-      .catch(() => undefined);
-  }, []);
-
-  const filtered = useMemo(() => {
-    const value = search.toLowerCase().trim();
-    return pharmacies.filter((pharmacy) =>
-      `${pharmacy.name} ${pharmacy.city} ${pharmacy.address}`
-        .toLowerCase()
-        .includes(value),
-    );
-  }, [pharmacies, search]);
+  // Plain substring match (no RegExp), so any typed character is safe.
+  const filtered = useMemo(
+    () =>
+      (pharmacies ?? []).filter((pharmacy) =>
+        `${pharmacy.name} ${pharmacy.city} ${pharmacy.address}`
+          .toLowerCase()
+          .includes(query),
+      ),
+    [pharmacies, query],
+  );
 
   return (
     <main>
@@ -62,17 +61,54 @@ export default function MedicineStorePage() {
                 onChange={(event) => setSearch(event.target.value)}
               />
             </label>
-            <p>{filtered.length} stores available</p>
+            {pharmacies && (
+              <p aria-live="polite">{storeCountLabel(filtered.length)}</p>
+            )}
           </div>
-          <div className="pharmacy-grid pharmacy-grid--catalog">
-            {filtered.map((pharmacy) => (
-              <PharmacyCard
-                key={pharmacy._id}
-                pharmacy={pharmacy}
-                showVisitButton
-              />
-            ))}
-          </div>
+
+          {error ? (
+            <LoadError
+              title="Could not load medicine stores"
+              message={error}
+              onRetry={retry}
+            />
+          ) : pharmacies?.length === 0 ? (
+            <EmptyState
+              title="No stores yet"
+              message="Medicine stores will appear here soon."
+            />
+          ) : pharmacies && filtered.length === 0 ? (
+            <EmptyState
+              title="No stores found"
+              message={`Nothing matches “${search.trim()}”. Try another name, city or address.`}
+            >
+              <button
+                className="button button--green load-state__retry"
+                type="button"
+                onClick={() => setSearch('')}
+              >
+                Clear search
+              </button>
+            </EmptyState>
+          ) : (
+            <div className="pharmacy-grid pharmacy-grid--catalog">
+              {loading ? (
+                <SkeletonList
+                  count={6}
+                  className="pharmacy-card"
+                  label="Loading medicine stores…"
+                />
+              ) : (
+                filtered.map((pharmacy) => (
+                  <PharmacyCard
+                    key={pharmacy._id}
+                    pharmacy={pharmacy}
+                    showVisitButton
+                  />
+                ))
+              )}
+            </div>
+          )}
         </div>
       </section>
     </main>

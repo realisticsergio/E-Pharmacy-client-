@@ -6,11 +6,14 @@ import type { Pharmacy } from '@/lib/types';
 
 interface PharmacyCardProps {
   pharmacy: Pharmacy;
+  /** Card destination; defaults to the store's detail page. */
+  href?: string;
   showVisitButton?: boolean;
 }
 
 export function PharmacyCard({
   pharmacy,
+  href = `/medicine-store/${encodeURIComponent(pharmacy._id)}`,
   showVisitButton = false,
 }: PharmacyCardProps) {
   const rating = formatRating(pharmacy.rating);
@@ -20,7 +23,7 @@ export function PharmacyCard({
       <Link
         aria-label={`${pharmacy.name} details`}
         className="pharmacy-card__link"
-        href={`/medicine-store/${pharmacy._id}`}
+        href={href}
       />
 
       <span className="pharmacy-card__stripe pharmacy-card__stripe--one" />
@@ -47,30 +50,35 @@ export function PharmacyCard({
         )}
       </div>
 
-      <div className="pharmacy-card__row">
-        <Image src="/icons/map-pin.svg" alt="" width={18} height={18} />
-        <p>
-          <span className="text-ellipsis" title={pharmacy.address}>
-            {pharmacy.address}
-          </span>
-          <span className="text-ellipsis" title={pharmacy.city}>
-            {pharmacy.city}
-          </span>
-        </p>
-      </div>
+      {(pharmacy.address || pharmacy.city) && (
+        <div className="pharmacy-card__row">
+          <Image src="/icons/map-pin.svg" alt="" width={18} height={18} />
+          <p>
+            {pharmacy.address && (
+              <span className="text-ellipsis" title={pharmacy.address}>
+                {pharmacy.address}
+              </span>
+            )}
+            {pharmacy.city && (
+              <span className="text-ellipsis" title={pharmacy.city}>
+                {pharmacy.city}
+              </span>
+            )}
+          </p>
+        </div>
+      )}
 
-      <div className="pharmacy-card__row">
-        <Image src="/icons/phone.svg" alt="" width={18} height={18} />
-        <p className="text-ellipsis" title={pharmacy.phone}>
-          {pharmacy.phone}
-        </p>
-      </div>
+      {pharmacy.phone && (
+        <div className="pharmacy-card__row">
+          <Image src="/icons/phone.svg" alt="" width={18} height={18} />
+          <p className="text-ellipsis" title={pharmacy.phone}>
+            {pharmacy.phone}
+          </p>
+        </div>
+      )}
 
       {showVisitButton && (
-        <Link
-          className="pharmacy-card__visit"
-          href={`/medicine-store/${pharmacy._id}`}
-        >
+        <Link className="pharmacy-card__visit" href={href}>
           Visit Store
         </Link>
       )}

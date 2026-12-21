@@ -3141,3 +3141,68 @@ p {
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
+
+/* API section states (loading skeletons, errors, empty lists) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.empty-state--compact {
+  min-height: 200px;
+  padding: 32px 20px;
+}
+
+.load-state__retry {
+  margin-top: 20px;
+  min-height: 44px;
+}
+
+.skeleton {
+  border-color: transparent;
+  background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.65) 50%,
+      transparent 100%
+    )
+    var(--mint);
+  background-repeat: no-repeat;
+  background-size: 40% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  filter: none;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: -150% 0;
+  }
+  to {
+    background-position: 250% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+.home-offers > .empty-state {
+  width: min(100%, 1019px);
+}
+
+/* Banner titles come from the API: never overflow the fixed-height card. */
+.offer-card h2 {
+  min-width: 0;
+}
+
+/* The product card has no intrinsic size of its own (image + text). */
+.product-card.skeleton {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-md);
+}

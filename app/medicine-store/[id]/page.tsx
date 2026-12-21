@@ -2,79 +2,57 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
+import { EmptyState, LoadError, SkeletonList } from '@/components/load-state';
 import { ProductCard } from '@/components/product-card';
 import { getPharmacies, getProducts } from '@/lib/api';
-import { demoPharmacies, demoProducts } from '@/lib/demo-data';
 import { formatRating } from '@/lib/format';
-import type { Pharmacy, Product } from '@/lib/types';
+import { useApiData } from '@/lib/use-api-data';
 
-type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
+const loadProducts = () =>
+  getProducts({ limit: 6 }).then((response) => response.products);
 
 export default function PharmacyDetailsPage() {
   const params = useParams<{ id: string }>();
-  const demoPharmacy = demoPharmacies.find((item) => item._id === params.id);
-  const [pharmacy, setPharmacy] = useState<Pharmacy | null>(
-    demoPharmacy ?? null,
+  const id = params.id;
+
+  // The API has no GET /stores/:id, so the store is looked up in the list.
+  const loadPharmacy = useCallback(
+    () =>
+      getPharmacies().then(
+        (list) => list.find((item) => item._id === id) ?? null,
+      ),
+    [id],
   );
-  const [state, setState] = useState<LoadState>(
-    demoPharmacy ? 'ready' : 'loading',
-  );
-  const [products, setProducts] = useState<Product[]>(
-    demoPharmacy ? demoProducts.slice(0, 6) : [],
-  );
-
-  useEffect(() => {
-    if (demoPharmacy) return;
-    let cancelled = false;
-
-    // The API has no GET /stores/:id, so the store is looked up in the list.
-    getPharmacies()
-      .then((list) => {
-        if (cancelled) return;
-        const match = list.find((item) => item._id === params.id);
-        setPharmacy(match ?? null);
-        setState(match ? 'ready' : 'not-found');
-      })
-      .catch(() => {
-        if (!cancelled) setState('error');
-      });
-
-    getProducts({ limit: 6 })
-      .then((response) => {
-        if (!cancelled) setProducts(response.products);
-      })
-      .catch(() => undefined);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [params.id, demoPharmacy]);
+  const store = useApiData(loadPharmacy);
+  const products = useApiData(loadProducts);
+  const pharmacy = store.data;
 
   if (!pharmacy) {
     return (
       <main>
         <section className="section">
-          <div className="container empty-state">
-            {state === 'loading' ? (
-              <p>Loading store…</p>
+          <div className="container">
+            {store.loading ? (
+              <div className="empty-state" role="status">
+                <p>Loading store…</p>
+              </div>
+            ) : store.error ? (
+              <LoadError
+                title="Could not load this store"
+                message={store.error}
+                onRetry={store.retry}
+              />
             ) : (
-              <>
-                <h2>
-                  {state === 'not-found'
-                    ? 'Store not found'
-                    : 'Could not load this store'}
-                </h2>
-                <p>
-                  {state === 'not-found'
-                    ? 'The store may have been removed or the link is wrong.'
-                    : 'Please check your connection and try again.'}
-                </p>
+              <EmptyState
+                title="Store not found"
+                message="The store may have been removed or the link is wrong."
+              >
                 <Link className="text-link" href="/medicine-store">
                   Back to stores
                 </Link>
-              </>
+              </EmptyState>
             )}
           </div>
         </section>
@@ -125,11 +103,29 @@ export default function PharmacyDetailsPage() {
               Browse catalog <span>→</span>
             </Link>
           </div>
-          <div className="product-grid">
-            {products.map((product) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
+          {products.error ? (
+            <LoadError
+              title="Could not load medicine"
+              message={products.error}
+              onRetry={products.retry}
+            />
+          ) : products.data?.length === 0 ? (
+            <EmptyState title="No medicine available yet" />
+          ) : (
+            <div className="product-grid">
+              {products.loading ? (
+                <SkeletonList
+                  count={6}
+                  className="product-card"
+                  label="Loading medicine…"
+                />
+              ) : (
+                products.data?.map((product) => (
+                  <ProductCard key={product._id} product={product} />
+                ))
+              )}
+            </div>
+          )}
         </div>
       </section>
     </main>

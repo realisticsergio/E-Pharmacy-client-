@@ -1,4 +1,7 @@
-import type { CustomerReview, Pharmacy, Product } from './types';
+import type { Product } from './types';
+
+// Preview catalog still used by /medicine and /medicine/[id] until Stage 4
+// connects them fully to GET /api/products.
 
 export const demoProducts: Product[] = [
   {
@@ -74,86 +77,5 @@ export const demoProducts: Product[] = [
     category: 'Medicine',
     discount: 0,
     rating: 4.4,
-  },
-];
-
-export const demoPharmacies: Pharmacy[] = [
-  {
-    _id: 'demo-wellness',
-    name: 'Wellness Pharma',
-    address: 'Reitarska St, 17',
-    city: 'Kyiv',
-    phone: '045-256-9564',
-    rating: 4.8,
-    status: 'OPEN',
-  },
-  {
-    _id: 'demo-family',
-    name: 'Family Drugstore',
-    address: 'Petra Sahaidachnoho St, 32',
-    city: 'Kyiv',
-    phone: '045-416-3199',
-    rating: 4.6,
-    status: 'OPEN',
-  },
-  {
-    _id: 'demo-bright',
-    name: 'Bright Health Pharmacy',
-    address: 'Mezhyhirska St, 17',
-    city: 'Kyiv',
-    phone: '050-858-9718',
-    rating: 4.7,
-    status: 'OPEN',
-  },
-  {
-    _id: 'demo-hope',
-    name: 'Pharmacy Hope',
-    address: 'Shevchenka St, 100',
-    city: 'Lviv',
-    phone: '0322-45-67-89',
-    rating: 4.4,
-    status: 'OPEN',
-  },
-  {
-    _id: 'demo-aesculap',
-    name: 'Aesculap',
-    address: 'Peace Ave, 5',
-    city: 'Dnipro',
-    phone: '056-744-55-66',
-    rating: 4.9,
-    status: 'OPEN',
-  },
-  {
-    _id: 'demo-pharmakor',
-    name: 'Pharmakor',
-    address: 'Hoholia St, 24',
-    city: 'Kharkiv',
-    phone: '0572-58-22-12',
-    rating: 4.2,
-    status: 'CLOSE',
-  },
-];
-
-export const demoReviews: CustomerReview[] = [
-  {
-    _id: 'review-maria',
-    name: 'Maria Tkachuk',
-    photo: '/images/review-1.png',
-    testimonial:
-      'I recently used this medical platform to book an appointment with a specialist, and I was impressed by how easy and user-friendly the process was. Highly recommended!',
-  },
-  {
-    _id: 'review-sergey',
-    name: 'Sergey Rybachok',
-    photo: '/images/review-2.png',
-    testimonial:
-      'I had a great experience using this medical platform to access my health records. This platform is a game-changer for managing my healthcare needs.',
-  },
-  {
-    _id: 'review-natalia',
-    name: 'Natalia Chatuk',
-    photo: '/images/review-3.png',
-    testimonial:
-      'I recently had a virtual appointment with my doctor through this medical platform, and I was pleasantly surprised by how seamless the experience was.',
   },
 ];

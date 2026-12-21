@@ -2,33 +2,15 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 
+import { EmptyState, LoadError, SkeletonList } from '@/components/load-state';
 import { PharmacyCard } from '@/components/pharmacy-card';
-import { getCustomerReviews, getNearestPharmacies } from '@/lib/api';
-import { demoPharmacies, demoReviews } from '@/lib/demo-data';
-import type { CustomerReview, Pharmacy } from '@/lib/types';
-
-const offers = [
-  {
-    title: 'Huge Sale',
-    value: '70%',
-    linkLabel: 'Shop now',
-    href: '/medicine?discount=70',
-  },
-  {
-    title: 'Secure delivery',
-    value: '100%',
-    linkLabel: 'Read more',
-    href: '#features',
-  },
-  {
-    title: 'Off',
-    value: '35%',
-    linkLabel: 'Shop now',
-    href: '/medicine?discount=35',
-  },
-];
+import {
+  getCustomerReviews,
+  getNearestPharmacies,
+  getPromoBanners,
+} from '@/lib/api';
+import { useApiData } from '@/lib/use-api-data';
 
 const features = [
   'Take user orders form online',
@@ -40,6 +22,14 @@ const features = [
 
 const SECTION_SUBTITLE = 'Search for Medicine, Filter by your location';
 
+// The API stores no review photos; the Figma avatars belong to the seeded
+// reviewers, everyone else gets initials.
+const REVIEW_AVATARS: Record<string, string> = {
+  'Maria Tkachuk': '/images/review-1.png',
+  'Sergey Rybachok': '/images/review-2.png',
+  'Natalia Chatuk': '/images/review-3.png',
+};
+
 function initials(name: string) {
   return name
     .split(' ')
@@ -48,18 +38,16 @@ function initials(name: string) {
     .slice(0, 2);
 }
 
-export default function HomePage() {
-  const [pharmacies, setPharmacies] = useState<Pharmacy[]>(demoPharmacies);
-  const [reviews, setReviews] = useState<CustomerReview[]>(demoReviews);
+/** Internal banner links use client routing; anything else is a plain link. */
+function isInternalLink(href: string) {
+  return href.startsWith('/') && !href.startsWith('//');
+}
 
-  useEffect(() => {
-    Promise.all([getNearestPharmacies(), getCustomerReviews()])
-      .then(([nearest, customerReviews]) => {
-        if (nearest.length) setPharmacies(nearest);
-        if (customerReviews.length) setReviews(customerReviews);
-      })
-      .catch(() => undefined);
-  }, []);
+export default function HomePage() {
+  // Independent requests: one failing endpoint never blanks the others.
+  const banners = useApiData(getPromoBanners);
+  const nearest = useApiData(getNearestPharmacies);
+  const reviews = useApiData(getCustomerReviews);
 
   return (
     <main className="home">
@@ -81,15 +69,37 @@ export default function HomePage() {
       </section>
 
       <section className="home-offers" aria-label="Offers">
-        {offers.map((offer, index) => (
-          <article className="offer-card" key={offer.title}>
+        {banners.loading && (
+          <SkeletonList
+            count={3}
+            className="offer-card"
+            label="Loading offers…"
+          />
+        )}
+        {banners.error && (
+          <LoadError
+            title="Could not load offers"
+            message={banners.error}
+            onRetry={banners.retry}
+          />
+        )}
+        {banners.data?.slice(0, 3).map((banner, index) => (
+          <article className="offer-card" key={banner._id}>
             <div className="offer-card__head">
               <span className="offer-card__number">{index + 1}</span>
-              <h2>{offer.title}</h2>
+              <h2 className="line-clamp-2" title={banner.title}>
+                {banner.title}
+              </h2>
             </div>
             <div className="offer-card__foot">
-              <strong>{offer.value}</strong>
-              <Link href={offer.href}>{offer.linkLabel}</Link>
+              {banner.discount && <strong>{banner.discount}</strong>}
+              {isInternalLink(banner.link) ? (
+                <Link href={banner.link}>{banner.buttonText}</Link>
+              ) : (
+                <a href={banner.link} rel="noopener noreferrer" target="_blank">
+                  {banner.buttonText}
+                </a>
+              )}
             </div>
           </article>
         ))}
@@ -100,11 +110,42 @@ export default function HomePage() {
           <h2>Your Nearest Medicine Store</h2>
           <p>{SECTION_SUBTITLE}</p>
         </header>
-        <div className="home-stores__grid">
-          {pharmacies.slice(0, 6).map((pharmacy) => (
-            <PharmacyCard key={pharmacy._id} pharmacy={pharmacy} />
-          ))}
-        </div>
+        {nearest.error ? (
+          <LoadError
+            title="Could not load nearest stores"
+            message={nearest.error}
+            onRetry={nearest.retry}
+          />
+        ) : nearest.data?.length === 0 ? (
+          <EmptyState
+            title="No stores nearby yet"
+            message="Please check back later."
+          >
+            <Link className="text-link" href="/medicine-store">
+              See all medicine stores
+            </Link>
+          </EmptyState>
+        ) : (
+          <div className="home-stores__grid">
+            {nearest.loading ? (
+              <SkeletonList
+                count={6}
+                className="pharmacy-card"
+                label="Loading nearest stores…"
+              />
+            ) : (
+              nearest.data?.slice(0, 6).map((pharmacy) => (
+                // `/stores/nearest` documents live in a separate collection
+                // and have no detail page, so they lead to the store list.
+                <PharmacyCard
+                  href="/medicine-store"
+                  key={pharmacy._id}
+                  pharmacy={pharmacy}
+                />
+              ))
+            )}
+          </div>
+        )}
       </section>
 
       <section className="home-cta">
@@ -144,28 +185,51 @@ export default function HomePage() {
           <h2>Reviews</h2>
           <p>{SECTION_SUBTITLE}</p>
         </header>
-        <div className="home-reviews__grid">
-          {reviews.slice(0, 3).map((review) => (
-            <article className="review-card" key={review._id}>
-              {review.photo ? (
-                <Image
-                  className="review-card__avatar"
-                  src={review.photo}
-                  alt=""
-                  width={72}
-                  height={72}
-                  unoptimized
-                />
-              ) : (
-                <span className="review-card__avatar review-card__avatar--initials">
-                  {initials(review.name)}
-                </span>
-              )}
-              <h3>{review.name}</h3>
-              <p>{review.testimonial}</p>
-            </article>
-          ))}
-        </div>
+        {reviews.error ? (
+          <LoadError
+            title="Could not load reviews"
+            message={reviews.error}
+            onRetry={reviews.retry}
+          />
+        ) : reviews.data?.length === 0 ? (
+          <EmptyState title="No reviews yet" />
+        ) : (
+          <div className="home-reviews__grid">
+            {reviews.loading ? (
+              <SkeletonList
+                count={3}
+                className="review-card"
+                label="Loading reviews…"
+              />
+            ) : (
+              reviews.data?.slice(0, 3).map((review) => {
+                const photo = review.photo ?? REVIEW_AVATARS[review.name];
+                return (
+                  <article className="review-card" key={review._id}>
+                    {photo ? (
+                      <Image
+                        className="review-card__avatar"
+                        src={photo}
+                        alt=""
+                        width={72}
+                        height={72}
+                        unoptimized
+                      />
+                    ) : (
+                      <span className="review-card__avatar review-card__avatar--initials">
+                        {initials(review.name)}
+                      </span>
+                    )}
+                    <h3 className="text-ellipsis" title={review.name}>
+                      {review.name}
+                    </h3>
+                    <p>{review.testimonial}</p>
+                  </article>
+                );
+              })
+            )}
+          </div>
+        )}
       </section>
     </main>
   );

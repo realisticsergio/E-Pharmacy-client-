@@ -29,6 +29,15 @@ export interface CustomerReview {
   photo?: string;
 }
 
+/** GET /promo-banners; the server's built-in defaults have no `_id`. */
+export interface PromoBanner {
+  _id: string;
+  title: string;
+  discount: string;
+  buttonText: string;
+  link: string;
+}
+
 export interface CartItem {
   product: Product;
   quantity: number;

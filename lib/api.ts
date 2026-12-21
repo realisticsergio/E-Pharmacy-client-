@@ -5,6 +5,7 @@ import type {
   CustomerReview,
   Pharmacy,
   Product,
+  PromoBanner,
 } from './types';
 
 // Base URL comes only from the environment (see .env.example); trailing
@@ -150,6 +151,19 @@ function normalizeReview(raw: RawDocument): CustomerReview {
   };
 }
 
+function normalizePromoBanner(raw: RawDocument, index: number): PromoBanner {
+  const title = toText(raw.title, 'Special offer');
+  const link = toText(raw.link).trim();
+
+  return {
+    _id: toText(raw._id) || `${title}-${index}`,
+    title,
+    discount: toText(raw.discount),
+    buttonText: toText(raw.buttonText) || 'Shop now',
+    link: link || '/medicine',
+  };
+}
+
 export interface ProductQuery {
   name?: string;
   category?: string;
@@ -215,6 +229,12 @@ export async function getPharmacies() {
 export async function getNearestPharmacies() {
   const payload = await request<unknown>('/stores/nearest');
   return toArray(payload).map(normalizePharmacy);
+}
+
+/** GET /promo-banners → array of { title, discount, buttonText, link }. */
+export async function getPromoBanners() {
+  const payload = await request<unknown>('/promo-banners');
+  return toArray(payload).map(normalizePromoBanner);
 }
 
 /** GET /customer-reviews → array of { name, testimonial }. */
@@ -293,6 +313,12 @@ export async function logout() {
   } finally {
     clearSession();
   }
+}
+
+/** User-facing text for a failed public data request (lists, details). */
+export function getLoadErrorMessage(error: unknown) {
+  if (error instanceof ApiError && error.status === 0) return error.message;
+  return 'Something went wrong while loading. Please try again.';
 }
 
 const AUTH_ERROR_MESSAGES: Record<number, string> = {
