@@ -7,9 +7,7 @@ export type AuthModalRequest = {
 
 export const AUTH_MODAL_EVENT = 'epharmacy-auth-modal';
 
-export function isLoggedIn() {
-  return Boolean(window.localStorage.getItem('epharmacy_access_token'));
-}
+export { isLoggedIn } from './session';
 
 export function openAuthModal(request: AuthModalRequest = {}) {
   window.dispatchEvent(

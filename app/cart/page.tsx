@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FormEvent, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { authorizedRequest } from '@/lib/api';
+import { isLoggedIn } from '@/lib/session';
 import type { CartItem } from '@/lib/types';
 import { formatPrice } from '@/lib/format';
 import { canOptimizeImage } from '@/lib/images';
@@ -70,9 +71,7 @@ export default function CartPage() {
   const checkout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!items.length) return;
-    const accessToken = window.localStorage.getItem('epharmacy_access_token');
-
-    if (!accessToken) {
+    if (!isLoggedIn()) {
       setMessage('Please log in before completing the order.');
       return;
     }

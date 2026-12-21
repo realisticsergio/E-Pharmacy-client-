@@ -2,10 +2,16 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 
-import { logout } from '@/lib/api';
+import { getUserInfo, logout } from '@/lib/api';
+import {
+  getStoredUser,
+  getToken,
+  subscribeToSession,
+  updateStoredUser,
+} from '@/lib/session';
 import type { AuthUser, CartItem } from '@/lib/types';
 import { AuthModal } from './auth-modal';
 import { Logo } from './logo';
@@ -37,41 +43,60 @@ function readCartCount() {
   }
 }
 
-function readUser() {
-  try {
-    return JSON.parse(
-      window.localStorage.getItem('epharmacy_user') ?? 'null',
-    ) as AuthUser | null;
-  } catch {
-    return null;
-  }
-}
-
 export function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
   const isHome = pathname === '/';
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const verifiedToken = useRef<string | null>(null);
   const closeMenu = () => setMenuOpen(false);
 
   useEffect(() => {
-    const sync = () => {
-      setCartCount(readCartCount());
-      setUser(readUser());
+    // Confirms the stored token once per token with GET /user/user-info and
+    // refreshes the cached name; a 401 clears the session (see
+    // authorizedRequest), which flips the header back to Register / Login.
+    const verifySession = () => {
+      const token = getToken();
+      if (!token || verifiedToken.current === token) return;
+      verifiedToken.current = token;
+      getUserInfo()
+        .then((info) => {
+          if (getToken() === token && info.name) updateStoredUser(info);
+        })
+        .catch(() => {
+          // 401 is handled globally; a network error keeps the cached user.
+        });
     };
 
-    sync();
-    window.addEventListener('storage', sync);
-    window.addEventListener('epharmacy-cart-change', sync);
-    window.addEventListener('epharmacy-auth-change', sync);
+    const syncCart = () => setCartCount(readCartCount());
+    const syncUser = () => {
+      setUser(getStoredUser());
+      verifySession();
+    };
+
+    syncCart();
+    syncUser();
+    const unsubscribe = subscribeToSession(syncUser);
+    window.addEventListener('storage', syncCart);
+    window.addEventListener('epharmacy-cart-change', syncCart);
 
     return () => {
-      window.removeEventListener('storage', sync);
-      window.removeEventListener('epharmacy-cart-change', sync);
-      window.removeEventListener('epharmacy-auth-change', sync);
+      unsubscribe();
+      window.removeEventListener('storage', syncCart);
+      window.removeEventListener('epharmacy-cart-change', syncCart);
     };
   }, []);
+
+  const handleLogout = async () => {
+    closeMenu();
+    setLoggingOut(true);
+    await logout();
+    setLoggingOut(false);
+    router.push('/');
+  };
 
   useEffect(() => {
     if (!menuOpen) {
@@ -135,7 +160,8 @@ export function SiteHeader() {
                 <button
                   className="logout-button"
                   type="button"
-                  onClick={() => void logout()}
+                  disabled={loggingOut}
+                  onClick={() => void handleLogout()}
                 >
                   Log out
                 </button>
@@ -215,10 +241,8 @@ export function SiteHeader() {
                 <button
                   className="drawer__button"
                   type="button"
-                  onClick={() => {
-                    closeMenu();
-                    void logout();
-                  }}
+                  disabled={loggingOut}
+                  onClick={() => void handleLogout()}
                 >
                   Log out
                 </button>

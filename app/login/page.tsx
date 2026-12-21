@@ -1,10 +1,10 @@
-import { AuthForm } from '@/components/auth-form';
+import { LoginForm } from '@/components/login-form';
 
 export default function LoginPage() {
   return (
     <main className="auth-page">
       <div className="container auth-shell">
-        <AuthForm mode="login" />
+        <LoginForm />
         <aside className="auth-aside">
           <span className="eyebrow">Healthcare made simple</span>
           <h2>Everything you need in one trusted place.</h2>

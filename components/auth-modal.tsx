@@ -1,20 +1,29 @@
 'use client';
 
 import Image from 'next/image';
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
 
-import { login, register, saveSession } from '@/lib/api';
+import { getAuthErrorMessage, login, registerUser } from '@/lib/api';
 import {
   AUTH_MODAL_EVENT,
   type AuthModalMode,
   type AuthModalRequest,
 } from '@/lib/auth-modal';
+import {
+  emailRules,
+  loginPasswordRules,
+  nameRules,
+  newPasswordRules,
+  phoneRules,
+  type RegisterValues,
+} from '@/lib/auth-validation';
+import { saveSession } from '@/lib/session';
+import { FormField } from './form-field';
 
 export function AuthModal() {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<AuthModalMode>('login');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   const onSuccess = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
@@ -22,10 +31,8 @@ export function AuthModal() {
       const detail = (event as CustomEvent<AuthModalRequest>).detail ?? {};
       onSuccess.current = detail.onSuccess;
       setMode(detail.mode ?? 'login');
-      setError('');
       setOpen(true);
     };
-
     window.addEventListener(AUTH_MODAL_EVENT, handleOpen);
     return () => window.removeEventListener(AUTH_MODAL_EVENT, handleOpen);
   }, []);
@@ -54,37 +61,6 @@ export function AuthModal() {
     return null;
   }
 
-  const isLogin = mode === 'login';
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setLoading(true);
-    setError('');
-    const form = new FormData(event.currentTarget);
-
-    try {
-      const session = isLogin
-        ? await login(String(form.get('email')), String(form.get('password')))
-        : await register({
-            name: String(form.get('name')),
-            email: String(form.get('email')),
-            phone: String(form.get('phone')),
-            password: String(form.get('password')),
-          });
-      saveSession(session);
-      setOpen(false);
-      onSuccess.current?.();
-    } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : 'Unable to complete the request',
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div
       className="auth-modal"
@@ -108,76 +84,119 @@ export function AuthModal() {
           <Image src="/icons/modal-close.svg" alt="" width={24} height={24} />
         </button>
 
-        <form key={mode} onSubmit={handleSubmit}>
-          <h2 id="auth-modal-title">
-            {isLogin ? 'Log in to your account' : 'Sign Up'}
-          </h2>
-          <p className="auth-modal__lead">
-            {isLogin
-              ? 'Please login to your account before continuing.'
-              : 'Before proceeding, please register on our site.'}
-          </p>
-
-          <div className="auth-modal__fields">
-            {!isLogin && (
-              <input
-                name="name"
-                type="text"
-                autoComplete="name"
-                placeholder="User Name"
-                aria-label="User Name"
-                minLength={2}
-                required
-              />
-            )}
-            <input
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="Email address"
-              aria-label="Email address"
-              required
-            />
-            {!isLogin && (
-              <input
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                placeholder="Phone number"
-                aria-label="Phone number"
-                pattern="\+?[1-9][0-9]{9,14}"
-                title="Phone number, for example +380501234567"
-                required
-              />
-            )}
-            <input
-              name="password"
-              type="password"
-              autoComplete={isLogin ? 'current-password' : 'new-password'}
-              placeholder="Password"
-              aria-label="Password"
-              minLength={8}
-              required
-            />
-          </div>
-
-          {error && <div className="auth-modal__error">{error}</div>}
-
-          <button className="auth-modal__submit" disabled={loading}>
-            {loading ? 'Please wait…' : isLogin ? 'Log in' : 'Sign Up'}
-          </button>
-          <button
-            className="auth-modal__switch"
-            type="button"
-            onClick={() => {
-              setError('');
-              setMode(isLogin ? 'register' : 'login');
-            }}
-          >
-            {isLogin ? "Don't have an account?" : 'Already have an account?'}
-          </button>
-        </form>
+        <AuthModalForm
+          key={mode}
+          mode={mode}
+          onSwitch={() => setMode(mode === 'login' ? 'register' : 'login')}
+          onSuccess={() => {
+            setOpen(false);
+            onSuccess.current?.();
+          }}
+        />
       </div>
     </div>
+  );
+}
+
+function AuthModalForm({
+  mode,
+  onSwitch,
+  onSuccess,
+}: {
+  mode: AuthModalMode;
+  onSwitch: () => void;
+  onSuccess: () => void;
+}) {
+  const isLogin = mode === 'login';
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterValues>({ mode: 'onTouched' });
+
+  const onSubmit = async ({ name, email, phone, password }: RegisterValues) => {
+    try {
+      saveSession(
+        isLogin
+          ? await login({ email, password })
+          : await registerUser({ name, email, phone, password }),
+      );
+      onSuccess();
+    } catch (error) {
+      setError('root.server', { message: getAuthErrorMessage(error) });
+    }
+  };
+
+  return (
+    <form noValidate onSubmit={handleSubmit(onSubmit)}>
+      <h2 id="auth-modal-title">
+        {isLogin ? 'Log in to your account' : 'Sign Up'}
+      </h2>
+      <p className="auth-modal__lead">
+        {isLogin
+          ? 'Please login to your account before continuing.'
+          : 'Before proceeding, please register on our site.'}
+      </p>
+
+      <div className="auth-modal__fields">
+        {!isLogin && (
+          <FormField
+            id="modal-name"
+            registration={register('name', nameRules)}
+            error={errors.name}
+            type="text"
+            autoComplete="name"
+            placeholder="User Name"
+            aria-label="User Name"
+          />
+        )}
+        <FormField
+          id="modal-email"
+          registration={register('email', emailRules)}
+          error={errors.email}
+          type="email"
+          autoComplete="email"
+          placeholder="Email address"
+          aria-label="Email address"
+        />
+        {!isLogin && (
+          <FormField
+            id="modal-phone"
+            registration={register('phone', phoneRules)}
+            error={errors.phone}
+            type="tel"
+            autoComplete="tel"
+            placeholder="Phone number"
+            aria-label="Phone number"
+          />
+        )}
+        <FormField
+          id="modal-password"
+          registration={register(
+            'password',
+            isLogin ? loginPasswordRules : newPasswordRules,
+          )}
+          error={errors.password}
+          type="password"
+          autoComplete={isLogin ? 'current-password' : 'new-password'}
+          placeholder="Password"
+          aria-label="Password"
+        />
+      </div>
+
+      {errors.root?.server ? (
+        <div className="auth-modal__error" role="alert">
+          {errors.root.server.message}
+        </div>
+      ) : null}
+
+      <button className="auth-modal__submit" disabled={isSubmitting}>
+        {isSubmitting ? 'Please wait…' : isLogin ? 'Log in' : 'Sign Up'}
+      </button>
+      <button className="auth-modal__switch" type="button" onClick={onSwitch}>
+        {isLogin ? "Don't have an account?" : 'Already have an account?'}
+      </button>
+    </form>
   );
 }

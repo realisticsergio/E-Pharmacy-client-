@@ -34,17 +34,16 @@ export interface CartItem {
   quantity: number;
 }
 
+/** Public user fields: login/register return { name, email, phone },
+ * GET /user/user-info returns only { name, email }. */
 export interface AuthUser {
-  id: string;
   name: string;
   email: string;
-  phone: string;
-  role: 'user' | 'admin';
+  phone?: string;
 }
 
+/** POST /user/login and POST /user/register */
 export interface AuthResponse {
+  token: string;
   user: AuthUser;
-  accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
 }

@@ -38,10 +38,7 @@ export function ProductCard({ product }: { product: Product }) {
     window.localStorage.setItem('epharmacy_demo_cart', JSON.stringify(cart));
     window.dispatchEvent(new Event('epharmacy-cart-change'));
 
-    if (
-      !product._id.startsWith('demo-') &&
-      window.localStorage.getItem('epharmacy_access_token')
-    ) {
+    if (!product._id.startsWith('demo-') && isLoggedIn()) {
       try {
         await authorizedRequest('/cart/update', {
           method: 'PUT',

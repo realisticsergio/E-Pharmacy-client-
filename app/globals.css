@@ -2825,6 +2825,32 @@ p {
   }
 }
 
+/* Form field with an inline validation message (react-hook-form) */
+.form-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-field input {
+  width: 100%;
+}
+
+.form-field.form-field--invalid input,
+.form-field.form-field--invalid input:focus {
+  border-color: var(--danger);
+}
+
+.form-field__error {
+  padding: 0 18px;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: left;
+}
+
 /* ==========================================================================
    Register page (Figma frame "Register page": desktop 1440, tablet 768, mobile 375)
    ========================================================================== */

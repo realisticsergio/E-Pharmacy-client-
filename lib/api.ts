@@ -1,4 +1,11 @@
-import type { AuthResponse, CustomerReview, Pharmacy, Product } from './types';
+import { clearSession, getToken } from './session';
+import type {
+  AuthResponse,
+  AuthUser,
+  CustomerReview,
+  Pharmacy,
+  Product,
+} from './types';
 
 // Base URL comes only from the environment (see .env.example); trailing
 // slashes are stripped so `${API_URL}/path` never produces `//path`.
@@ -17,6 +24,11 @@ export class ApiError extends Error {
   }
 }
 
+// The production API sleeps on Render's free tier and needs up to ~50 s to
+// wake up, so a short timeout would abort (and for POSTs possibly duplicate)
+// requests the server is about to complete.
+const REQUEST_TIMEOUT_MS = 60_000;
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!API_URL) {
     throw new Error(
@@ -25,17 +37,29 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 4500);
+  const timeout = window.setTimeout(
+    () => controller.abort(),
+    REQUEST_TIMEOUT_MS,
+  );
 
   try {
-    const response = await fetch(`${API_URL}${path}`, {
-      ...init,
-      headers: {
-        'Content-Type': 'application/json',
-        ...init?.headers,
-      },
-      signal: controller.signal,
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${API_URL}${path}`, {
+        ...init,
+        headers: {
+          'Content-Type': 'application/json',
+          ...init?.headers,
+        },
+        signal: controller.signal,
+      });
+    } catch {
+      // Network failure, CORS refusal or the timeout above (AbortError).
+      throw new ApiError(
+        'The server is not responding. Please try again in a moment.',
+        0,
+      );
+    }
 
     // Error pages (e.g. a proxy 502) may not be JSON at all.
     const payload = (await response.json().catch(() => null)) as
@@ -199,14 +223,14 @@ export async function getCustomerReviews() {
   return toArray(payload).map(normalizeReview);
 }
 
-export function login(email: string, password: string) {
+export function login(body: { email: string; password: string }) {
   return request<AuthResponse>('/user/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(body),
   });
 }
 
-export function register(body: {
+export function registerUser(body: {
   name: string;
   email: string;
   phone: string;
@@ -218,37 +242,79 @@ export function register(body: {
   });
 }
 
-export function authorizedRequest<T>(path: string, init?: RequestInit) {
-  const accessToken = window.localStorage.getItem('epharmacy_access_token');
+/**
+ * Request with `Authorization: Bearer <token>`. This is the global 401
+ * handler: the API answers 401 for an expired token, after logout, or when
+ * the user logged in elsewhere (one token per user), so the local session is
+ * cleared and every subscriber falls back to the logged-out state. Public
+ * requests (e.g. a wrong password on /user/login) never touch the session.
+ */
+export async function authorizedRequest<T>(path: string, init?: RequestInit) {
+  const token = getToken();
+  if (!token) {
+    clearSession();
+    throw new ApiError('Please log in to continue.', 401);
+  }
 
-  return request<T>(path, {
-    ...init,
-    headers: {
-      ...init?.headers,
-      Authorization: `Bearer ${accessToken ?? ''}`,
-    },
-  });
+  try {
+    return await request<T>(path, {
+      ...init,
+      headers: {
+        ...init?.headers,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch (error) {
+    // Only drop the session the request was made with; a newer login made
+    // while this request was in flight stays intact.
+    if (
+      error instanceof ApiError &&
+      error.status === 401 &&
+      getToken() === token
+    ) {
+      clearSession();
+    }
+    throw error;
+  }
 }
 
-export function saveSession(session: AuthResponse) {
-  window.localStorage.setItem('epharmacy_access_token', session.accessToken);
-  window.localStorage.setItem('epharmacy_refresh_token', session.refreshToken);
-  window.localStorage.setItem('epharmacy_user', JSON.stringify(session.user));
-  window.dispatchEvent(new Event('epharmacy-auth-change'));
+/** GET /user/user-info → { name, email } of the token owner. */
+export async function getUserInfo(): Promise<AuthUser> {
+  const payload = await authorizedRequest<RawDocument>('/user/user-info');
+  return { name: toText(payload.name), email: toText(payload.email) };
 }
 
-export function clearSession() {
-  window.localStorage.removeItem('epharmacy_access_token');
-  window.localStorage.removeItem('epharmacy_refresh_token');
-  window.localStorage.removeItem('epharmacy_user');
-  window.dispatchEvent(new Event('epharmacy-auth-change'));
-}
-
+/** GET /user/logout; the local session is cleared even if it fails. */
 export async function logout() {
   try {
-    await authorizedRequest<unknown>('/user/logout');
+    if (getToken()) await authorizedRequest<unknown>('/user/logout');
   } catch {
-    // The local session is cleared even when the API is unreachable.
+    // Expired token or unreachable API: logging out locally is enough.
+  } finally {
+    clearSession();
   }
-  clearSession();
+}
+
+const AUTH_ERROR_MESSAGES: Record<number, string> = {
+  401: 'Email or password is wrong.',
+  409: 'This email is already registered. Try logging in instead.',
+};
+
+/** User-facing text for a failed login/register request. */
+export function getAuthErrorMessage(error: unknown) {
+  if (error instanceof ApiError) {
+    if (AUTH_ERROR_MESSAGES[error.status]) {
+      return AUTH_ERROR_MESSAGES[error.status];
+    }
+    if (error.status === 400) {
+      // Joi joins its messages with "; " and quotes field names.
+      return error.message
+        .split('; ')
+        .map((part) => part.replace(/"/g, ''))
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join('. ');
+    }
+    if (error.status === 0) return error.message;
+  }
+  return 'Something went wrong. Please try again.';
 }
