@@ -2815,3 +2815,270 @@ p {
     gap: 10px;
   }
 }
+
+/* ==========================================================================
+   Register page (Figma frame "Register page": desktop 1440, tablet 768, mobile 375)
+   ========================================================================== */
+
+.register {
+  position: relative;
+  overflow: hidden;
+  min-height: 800px;
+  background: var(--soft);
+  padding: 298px 98px 0 max(100px, calc(50% - 620px));
+}
+
+.register__logo {
+  position: absolute;
+  top: 28px;
+  left: max(100px, calc(50% - 620px));
+  z-index: 2;
+}
+
+.register__body {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 614px 574px;
+  column-gap: 54px;
+  align-items: start;
+}
+
+.register__intro {
+  position: relative;
+}
+
+.register__intro h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 54px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 60px;
+}
+
+.register__intro h1 span {
+  color: var(--green);
+}
+
+.register__pill {
+  position: absolute;
+  top: -104px;
+  left: 416px;
+  width: 179px;
+  height: 175px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.register__form {
+  display: grid;
+  grid-template-columns: repeat(2, 280px);
+  gap: 14px;
+}
+
+.register__form input {
+  width: 100%;
+  height: 44px;
+  outline: none;
+  border: 1px solid rgba(29, 30, 33, 0.1);
+  border-radius: 60px;
+  background: var(--white);
+  padding: 0 18px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.register__form input::placeholder {
+  color: rgba(29, 30, 33, 0.4);
+}
+
+.register__form input:focus {
+  border-color: var(--green);
+}
+
+.register__error {
+  grid-column: 1 / -1;
+  border-radius: 12px;
+  background: #fff0ef;
+  color: #a5443f;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.register__actions {
+  display: flex;
+  grid-column: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 48px;
+}
+
+.register__submit {
+  width: 100%;
+  height: 44px;
+  cursor: pointer;
+  border: 0;
+  border-radius: 60px;
+  background: var(--green);
+  color: var(--white);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  transition: background 0.2s ease;
+}
+
+.register__submit:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+
+.register__submit:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.register__actions a {
+  color: rgba(29, 30, 33, 0.4);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.register__actions a:hover {
+  color: var(--green-dark);
+}
+
+.register__stripes {
+  position: absolute;
+  top: 543px;
+  right: -185px;
+  width: 464.4px;
+  height: 345.1px;
+  pointer-events: none;
+}
+
+.register__bar {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--bw, 336.425px);
+  height: var(--bh, 71.363px);
+  border-radius: 60px 0 0 60px;
+  background: rgba(89, 177, 122, 0.08);
+  transform: rotate(22deg);
+}
+
+.register__bar--a {
+  --x: 28.3px;
+  --y: 213.34px;
+}
+
+.register__bar--b {
+  --x: 126.85px;
+  --y: 60.42px;
+}
+
+.register__bar--c {
+  --x: 1.12px;
+  --y: 106.3px;
+}
+
+/* Tablet */
+@media (max-width: 1340px) {
+  .register {
+    min-height: 1024px;
+    padding: 240px 32px 0;
+  }
+
+  .register__logo {
+    left: 32px;
+  }
+
+  .register__body {
+    grid-template-columns: 1fr;
+    row-gap: 54px;
+  }
+
+  .register__intro {
+    max-width: 614px;
+  }
+
+  .register__stripes {
+    top: 753px;
+    right: -187.4px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .register {
+    min-height: 812px;
+    padding: 163px 20px 0;
+  }
+
+  .register__logo {
+    top: 25px;
+    left: 20px;
+  }
+
+  .register__body {
+    row-gap: 20px;
+  }
+
+  .register__intro {
+    max-width: none;
+  }
+
+  .register__intro h1 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+
+  .register__pill {
+    top: -56px;
+    left: auto;
+    right: 0;
+    width: 95px;
+    height: 93px;
+  }
+
+  .register__form {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .register__actions {
+    margin-top: 10px;
+  }
+
+  .register__stripes {
+    top: 644px;
+    right: -48px;
+    width: 264px;
+    height: 249px;
+  }
+
+  .register__bar {
+    --bw: 222.37px;
+    --bh: 47.169px;
+  }
+
+  .register__bar--a {
+    --x: 40.7px;
+    --y: 162px;
+  }
+
+  .register__bar--b {
+    --x: 105.84px;
+    --y: 60.94px;
+  }
+
+  .register__bar--c {
+    --x: 22.73px;
+    --y: 91.26px;
+  }
+}
