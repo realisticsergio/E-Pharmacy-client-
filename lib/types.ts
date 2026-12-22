@@ -70,3 +70,21 @@ export interface AuthResponse {
   token: string;
   user: AuthUser;
 }
+
+/** Exactly the values the API accepts (Order.PAYMENT_METHODS). */
+export type PaymentMethod = 'Cash On Delivery' | 'Bank';
+
+/** POST /cart/checkout body */
+export interface CheckoutValues {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  paymentMethod: PaymentMethod;
+}
+
+/** The part of the created order that the client shows. */
+export interface Order {
+  _id: string;
+  totalAmount: number;
+}

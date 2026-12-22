@@ -4,7 +4,9 @@ import type {
   AuthResponse,
   AuthUser,
   Cart,
+  CheckoutValues,
   CustomerReview,
+  Order,
   Pharmacy,
   Product,
   ProductReview,
@@ -351,6 +353,18 @@ export async function updateCartItem(productId: string, quantity: number) {
   );
 }
 
+/** POST /cart/checkout orders the server cart and empties it. */
+export async function checkout(values: CheckoutValues): Promise<Order> {
+  const payload = await authorizedRequest<RawDocument>('/cart/checkout', {
+    method: 'POST',
+    body: JSON.stringify(values),
+  });
+  return {
+    _id: toText(payload._id),
+    totalAmount: toNumber(payload.totalAmount),
+  };
+}
+
 /** GET /user/user-info → { name, email } of the token owner. */
 export async function getUserInfo(): Promise<AuthUser> {
   const payload = await authorizedRequest<RawDocument>('/user/user-info');
@@ -374,6 +388,15 @@ export function getLoadErrorMessage(error: unknown) {
   return 'Something went wrong while loading. Please try again.';
 }
 
+/** Joi joins its messages with "; " and quotes field names. */
+function formatValidationMessage(message: string) {
+  return message
+    .split('; ')
+    .map((part) => part.replace(/"/g, ''))
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('. ');
+}
+
 const AUTH_ERROR_MESSAGES: Record<number, string> = {
   401: 'Email or password is wrong.',
   409: 'This email is already registered. Try logging in instead.',
@@ -386,14 +409,17 @@ export function getAuthErrorMessage(error: unknown) {
       return AUTH_ERROR_MESSAGES[error.status];
     }
     if (error.status === 400) {
-      // Joi joins its messages with "; " and quotes field names.
-      return error.message
-        .split('; ')
-        .map((part) => part.replace(/"/g, ''))
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join('. ');
+      return formatValidationMessage(error.message);
     }
     if (error.status === 0) return error.message;
   }
   return 'Something went wrong. Please try again.';
+}
+
+/** User-facing text for an order the server refused. */
+export function getCheckoutErrorMessage(error: unknown) {
+  if (error instanceof ApiError && error.status === 400) {
+    return formatValidationMessage(error.message);
+  }
+  return 'Could not place the order. Please try again.';
 }

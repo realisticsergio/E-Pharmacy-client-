@@ -6,7 +6,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { getUserInfo, logout } from '@/lib/api';
-import { getCartSnapshot, parseCart, subscribeToCart } from '@/lib/cart';
+import { refreshCart } from '@/lib/cart';
+import {
+  getCartSnapshot,
+  parseCart,
+  subscribeToCart,
+} from '@/lib/cart-storage';
 import {
   getStoredUser,
   getToken,
@@ -53,7 +58,7 @@ export function SiteHeader() {
 
   useEffect(() => {
     // Confirms the stored token once per token with GET /user/user-info and
-    // refreshes the cached name; a 401 clears the session (see
+    // refreshes the cached name and the cart badge; a 401 clears the session (see
     // authorizedRequest), which flips the header back to Register / Login.
     const verifySession = () => {
       const token = getToken();
@@ -66,6 +71,9 @@ export function SiteHeader() {
         .catch(() => {
           // 401 is handled globally; a network error keeps the cached user.
         });
+      refreshCart().catch(() => {
+        // The badge keeps the last known count; /cart shows its own error.
+      });
     };
 
     const syncCart = () => setCartCount(readCartCount());

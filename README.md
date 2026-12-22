@@ -29,7 +29,7 @@ NEXT_PUBLIC_API_URL=http://localhost:3001/api
 - `/medicine-store` — searchable pharmacy list;
 - `/medicine-store/[id]` — pharmacy details;
 - `/login` and `/register` — backend authentication forms;
-- `/cart` — local preview cart and authenticated backend checkout.
+- `/cart` — the account's cart (quantity, removal) and checkout; guests are asked to log in.
 
 All catalog, store and home pages show live API data only, with loading
 placeholders, error messages with a retry button and empty states (the free

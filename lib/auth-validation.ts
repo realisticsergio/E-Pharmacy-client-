@@ -19,7 +19,7 @@ export interface RegisterValues extends LoginValues {
 
 const trimmed = (value: string) => value.trim();
 
-export const nameRules: RegisterOptions<RegisterValues, 'name'> = {
+export const nameRules: RegisterOptions<{ name: string }, 'name'> = {
   setValueAs: trimmed,
   required: 'Enter your name',
   minLength: { value: 2, message: 'Name must be at least 2 characters' },
@@ -30,14 +30,14 @@ export const nameRules: RegisterOptions<RegisterValues, 'name'> = {
   },
 };
 
-export const emailRules: RegisterOptions<LoginValues, 'email'> = {
+export const emailRules: RegisterOptions<{ email: string }, 'email'> = {
   setValueAs: (value: string) => value.trim().toLowerCase(),
   required: 'Enter your email',
   maxLength: { value: 254, message: 'Email is too long' },
   pattern: { value: EMAIL_PATTERN, message: 'Enter a valid email address' },
 };
 
-export const phoneRules: RegisterOptions<RegisterValues, 'phone'> = {
+export const phoneRules: RegisterOptions<{ phone: string }, 'phone'> = {
   setValueAs: trimmed,
   required: 'Enter your phone number',
   pattern: {

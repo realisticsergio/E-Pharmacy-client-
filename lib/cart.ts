@@ -1,62 +1,75 @@
-import { getCart, updateCartItem } from './api';
-import type { CartItem, Product } from './types';
-
-// The server cart is the source of truth for "Add to cart". localStorage keeps
-// a copy of the last known cart for the header badge and the cart page.
-const CART_KEY = 'epharmacy_demo_cart';
-const CART_CHANGE_EVENT = 'epharmacy-cart-change';
-
-export const EMPTY_CART_SNAPSHOT = '[]';
+import { ApiError, checkout, getCart, updateCartItem } from './api';
+import { saveCart } from './cart-storage';
+import { getToken } from './session';
+import type { Cart, CartItem, CheckoutValues, Product } from './types';
 
 /** The API rejects larger quantities per product. */
 export const MAX_QUANTITY = 99;
-
-/** Raw string, so `useSyncExternalStore` gets a stable snapshot. */
-export function getCartSnapshot() {
-  return window.localStorage.getItem(CART_KEY) ?? EMPTY_CART_SNAPSHOT;
-}
-
-export function parseCart(snapshot: string): CartItem[] {
-  try {
-    const items: unknown = JSON.parse(snapshot);
-    return Array.isArray(items)
-      ? (items as CartItem[]).filter(
-          (item) => item?.product && Number.isFinite(item.quantity),
-        )
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveCart(items: CartItem[]) {
-  window.localStorage.setItem(CART_KEY, JSON.stringify(items));
-  window.dispatchEvent(new Event(CART_CHANGE_EVENT));
-}
-
-export function subscribeToCart(callback: () => void) {
-  window.addEventListener('storage', callback);
-  window.addEventListener(CART_CHANGE_EVENT, callback);
-  return () => {
-    window.removeEventListener('storage', callback);
-    window.removeEventListener(CART_CHANGE_EVENT, callback);
-  };
-}
 
 /** The most units of a product that can be ordered. */
 export function getMaxQuantity(product: Product) {
   return Math.min(MAX_QUANTITY, product.stock ?? MAX_QUANTITY);
 }
 
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+export function getItemSubtotal({ product, quantity }: CartItem) {
+  return round2(product.price * quantity);
+}
+
+/** Same rounding as the server's `totalAmount`. */
+export function getCartTotal(items: CartItem[]) {
+  return round2(items.reduce((sum, item) => sum + getItemSubtotal(item), 0));
+}
+
+// The server cart is the source of truth. All cart requests run one after
+// another: overlapping ones could lose an update (adding reads the quantity
+// and writes back an absolute one) or store an older response last.
+let queue: Promise<unknown> = Promise.resolve();
+
+type SaveItems = (items: CartItem[]) => void;
+
+function enqueue<T>(task: (save: SaveItems) => Promise<T>): Promise<T> {
+  const token = getToken();
+
+  const run = queue.then(() => {
+    // The user logged out or switched accounts while this was waiting.
+    if (getToken() !== token) {
+      throw new ApiError('Please log in to continue.', 401);
+    }
+    // A late response must not refill the cart after a logout.
+    return task((items) => {
+      if (getToken() === token) saveCart(items);
+    });
+  });
+  // A failed request must not block the next ones.
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+/** Loads the server cart into the local copy. */
+export function refreshCart(): Promise<Cart> {
+  return enqueue(async (save) => {
+    const cart = await getCart();
+    save(cart.items);
+    return cart;
+  });
+}
+
+/** Sets the absolute quantity; 0 removes the product. */
+export function setCartQuantity(productId: string, quantity: number) {
+  return enqueue(async (save) => {
+    const cart = await updateCartItem(productId, quantity);
+    save(cart.items);
+    return cart;
+  });
+}
+
 /** Units really added: fewer than requested (or 0) at the maximum. */
 export type AddedQuantity = number;
 
-// Adding reads the server quantity and writes back a new absolute one, so two
-// overlapping additions would lose one of them. They run one after another.
-let queue: Promise<unknown> = Promise.resolve();
-
 export function addToCart(product: Product, quantity: number) {
-  const task = async (): Promise<AddedQuantity> => {
+  return enqueue(async (save): Promise<AddedQuantity> => {
     const cart = await getCart();
     const current =
       cart.items.find((item) => item.product._id === product._id)?.quantity ??
@@ -64,17 +77,21 @@ export function addToCart(product: Product, quantity: number) {
     const next = Math.min(current + quantity, getMaxQuantity(product));
 
     if (next <= current) {
-      saveCart(cart.items);
+      save(cart.items);
       return 0;
     }
 
     const updated = await updateCartItem(product._id, next);
-    saveCart(updated.items);
+    save(updated.items);
     return next - current;
-  };
+  });
+}
 
-  const run = queue.then(task);
-  // A failed addition must not block the next ones.
-  queue = run.catch(() => undefined);
-  return run;
+/** Turns the server cart into an order; the server empties the cart. */
+export function placeOrder(values: CheckoutValues) {
+  return enqueue(async (save) => {
+    const order = await checkout(values);
+    save([]);
+    return order;
+  });
 }

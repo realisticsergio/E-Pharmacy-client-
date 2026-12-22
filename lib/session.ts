@@ -1,3 +1,4 @@
+import { clearStoredCart } from './cart-storage';
 import type { AuthResponse, AuthUser } from './types';
 
 // The JWT and the cached public user live in localStorage; every change is
@@ -46,6 +47,8 @@ export function saveSession({ token, user }: AuthResponse) {
     throw new Error('The server did not return a session token.');
   }
   LEGACY_KEYS.forEach((key) => window.localStorage.removeItem(key));
+  // Another user may have been logged in; the new cart is loaded separately.
+  clearStoredCart();
   window.localStorage.setItem(TOKEN_KEY, token);
   window.localStorage.setItem(USER_KEY, JSON.stringify(user));
   notify();
@@ -69,6 +72,7 @@ export function clearSession() {
   [TOKEN_KEY, USER_KEY, ...LEGACY_KEYS].forEach((key) =>
     window.localStorage.removeItem(key),
   );
+  clearStoredCart();
   if (hadSession) notify();
 }
 
