@@ -13,12 +13,20 @@
   --radius-sm: 12px;
   --radius-md: 20px;
   --radius-lg: 32px;
+  --gutter: 20px;
   --container: 1248px;
   --container-narrow: 1184px;
   --card: #fdfdfd;
   --title: #252539;
   --radius-card: 27px;
   --danger: #e85050;
+}
+
+/* Side margins of the Figma tablet frames. */
+@media (min-width: 641px) and (max-width: 1180px) {
+  :root {
+    --gutter: 32px;
+  }
 }
 
 * {
@@ -84,7 +92,7 @@ p {
 }
 
 .container {
-  width: min(calc(100% - 40px), var(--container));
+  width: min(calc(100% - 2 * var(--gutter)), var(--container));
   margin-inline: auto;
 }
 
@@ -943,7 +951,7 @@ p {
    ========================================================================== */
 
 .container--narrow {
-  width: min(calc(100% - 40px), var(--container-narrow));
+  width: min(calc(100% - 2 * var(--gutter)), var(--container-narrow));
 }
 
 /* Logo */
@@ -1206,7 +1214,7 @@ p {
 /* Home: section headings */
 
 .home-section {
-  width: min(calc(100% - 40px), var(--container));
+  width: min(calc(100% - 2 * var(--gutter)), var(--container));
   margin: 120px auto 0;
 }
 
@@ -1382,7 +1390,7 @@ p {
 
 .home-cta {
   display: flex;
-  width: min(calc(100% - 40px), var(--container));
+  width: min(calc(100% - 2 * var(--gutter)), var(--container));
   align-items: center;
   gap: 19px;
   margin: 120px auto 0;
@@ -1713,20 +1721,29 @@ p {
     line-height: 40px;
   }
 
+  .site-footer {
+    padding: 32px 0;
+  }
+
   .footer__top {
-    min-height: 0;
-    grid-template-columns: 1fr;
-    gap: 32px;
-    padding-bottom: 32px;
+    min-height: 212px;
+    grid-template-columns: 261px 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 32px 24px;
+  }
+
+  .footer__brand {
+    grid-row: 1 / -1;
   }
 
   .footer__nav {
-    flex-wrap: wrap;
-    gap: 16px 32px;
+    justify-content: flex-end;
+    gap: 32px;
+    margin-top: 9px;
   }
 
-  .footer__socials {
-    justify-content: flex-start;
+  .footer__bottom {
+    margin-top: 32px;
   }
 }
 
@@ -1784,13 +1801,55 @@ p {
     padding-inline: 24px;
   }
 
+  .site-footer {
+    padding: 20px 0;
+  }
+
+  .footer__top {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 0;
+    padding-bottom: 17px;
+  }
+
+  .footer__brand {
+    grid-row: auto;
+  }
+
+  .footer__brand p {
+    max-width: 261px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .footer__nav {
+    justify-content: flex-start;
+    margin-top: 40px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  /* The mobile frame has no visible social links; they fill its empty row. */
+  .footer__socials {
+    justify-content: flex-start;
+    margin-top: 18px;
+  }
+
   .footer__bottom {
-    flex-direction: column;
-    gap: 12px;
+    max-width: 293px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    overflow-x: clip;
+    gap: 10px 21px;
+    margin-top: 20px;
+    font-size: 10px;
+    line-height: 10px;
   }
 
   .footer__bottom > * + *::before {
-    display: none;
+    left: -11px;
+    height: 10px;
   }
 }
 
@@ -1870,6 +1929,7 @@ p {
 
 .user-avatar {
   display: grid;
+  flex: none;
   width: 44px;
   height: 44px;
   place-items: center;
@@ -1912,7 +1972,7 @@ p {
 /* Medicine page */
 
 .medicine-page {
-  width: min(calc(100% - 40px), var(--container-narrow));
+  width: min(calc(100% - 2 * var(--gutter)), var(--container-narrow));
   margin: 0 auto;
   padding: 70px 0 120px;
 }
@@ -2257,10 +2317,6 @@ p {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .logout-button {
-    display: none;
-  }
-
   .pagination {
     flex-wrap: wrap;
     gap: 16px;
@@ -2285,7 +2341,7 @@ p {
 .menu-button span {
   width: 32px;
   height: 26px;
-  background: var(--ink);
+  background: var(--green);
   mask: url('/icons/menu-burger.svg') center / 32px 26px no-repeat;
 }
 
@@ -2407,11 +2463,21 @@ p {
     display: flex;
   }
 
-  .site-header .user-area {
+  .header-actions {
+    gap: 10px;
+  }
+
+  .menu-button {
+    margin-left: 6px;
+  }
+
+  /* "Log out" is in the drawer; the avatar stays in the header. */
+  .logout-button {
     display: none;
   }
 
-  .site-header--hero .cart-button {
+  /* The Home frames show no cart to guests. */
+  .site-header--hero .header-actions:not(:has(.user-area)) .cart-button {
     display: none;
   }
 }
@@ -2419,6 +2485,26 @@ p {
 @media (max-width: 640px) {
   .site-header .site-header__inner {
     min-height: 82px;
+    gap: 12px;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .menu-button {
+    margin-left: 2px;
+  }
+
+  .cart-button,
+  .cart-button img,
+  .user-avatar {
+    width: 40px;
+    height: 40px;
+  }
+
+  .user-avatar {
+    font-size: 14px;
   }
 
   .logo {
@@ -3122,7 +3208,7 @@ p {
    ========================================================================== */
 
 .cart-page {
-  width: min(calc(100% - 40px), var(--container-narrow));
+  width: min(calc(100% - 2 * var(--gutter)), var(--container-narrow));
   margin: 0 auto;
   padding: 70px 0 120px;
 }
