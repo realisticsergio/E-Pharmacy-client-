@@ -1,15 +1,23 @@
+export interface ProductReview {
+  name: string;
+  text: string;
+  rating?: number;
+}
+
 export interface Product {
   _id: string;
   name: string;
   photo: string;
   supplier: string;
   brand: string;
-  stock: number;
+  /** `undefined` means the DB has no stock value (not "out of stock"). */
+  stock?: number;
   price: number;
   category: string;
   discount: number;
   rating?: number;
   description?: string;
+  reviews?: ProductReview[];
 }
 
 export interface Pharmacy {
@@ -41,6 +49,12 @@ export interface PromoBanner {
 export interface CartItem {
   product: Product;
   quantity: number;
+}
+
+/** GET /cart and PUT /cart/update */
+export interface Cart {
+  items: CartItem[];
+  totalAmount: number;
 }
 
 /** Public user fields: login/register return { name, email, phone },

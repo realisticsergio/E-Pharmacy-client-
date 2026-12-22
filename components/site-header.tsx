@@ -6,13 +6,14 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { getUserInfo, logout } from '@/lib/api';
+import { getCartSnapshot, parseCart, subscribeToCart } from '@/lib/cart';
 import {
   getStoredUser,
   getToken,
   subscribeToSession,
   updateStoredUser,
 } from '@/lib/session';
-import type { AuthUser, CartItem } from '@/lib/types';
+import type { AuthUser } from '@/lib/types';
 import { AuthModal } from './auth-modal';
 import { Logo } from './logo';
 
@@ -33,14 +34,10 @@ function isActiveLink(pathname: string, href: string) {
 }
 
 function readCartCount() {
-  try {
-    const cart = JSON.parse(
-      window.localStorage.getItem('epharmacy_demo_cart') ?? '[]',
-    ) as CartItem[];
-    return cart.reduce((total, item) => total + item.quantity, 0);
-  } catch {
-    return 0;
-  }
+  return parseCart(getCartSnapshot()).reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
 }
 
 export function SiteHeader() {
@@ -79,14 +76,12 @@ export function SiteHeader() {
 
     syncCart();
     syncUser();
-    const unsubscribe = subscribeToSession(syncUser);
-    window.addEventListener('storage', syncCart);
-    window.addEventListener('epharmacy-cart-change', syncCart);
+    const unsubscribeSession = subscribeToSession(syncUser);
+    const unsubscribeCart = subscribeToCart(syncCart);
 
     return () => {
-      unsubscribe();
-      window.removeEventListener('storage', syncCart);
-      window.removeEventListener('epharmacy-cart-change', syncCart);
+      unsubscribeSession();
+      unsubscribeCart();
     };
   }, []);
 

@@ -2,6 +2,9 @@
 // `images.remotePatterns` from this list, so the two never drift apart.
 export const REMOTE_IMAGE_HOSTS = ['i.ibb.co', 'i.imgur.com'] as const;
 
+/** Shown when a product has no photo or its URL is dead. */
+export const PRODUCT_PLACEHOLDER = '/images/logo-mask.png';
+
 // next/image throws for remote hosts missing from remotePatterns. Images from
 // an unexpected host (data comes from MongoDB) are rendered unoptimized
 // instead of crashing the page.

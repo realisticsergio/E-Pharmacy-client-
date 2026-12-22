@@ -1,10 +1,13 @@
+import { PRODUCT_PLACEHOLDER } from './images';
 import { clearSession, getToken } from './session';
 import type {
   AuthResponse,
   AuthUser,
+  Cart,
   CustomerReview,
   Pharmacy,
   Product,
+  ProductReview,
   PromoBanner,
 } from './types';
 
@@ -110,21 +113,43 @@ function toArray(payload: unknown): RawDocument[] {
   return Array.isArray(payload) ? (payload as RawDocument[]) : [];
 }
 
+function isDocument(value: unknown): value is RawDocument {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** `reviews` has no fixed shape in the DB (missing, a count, text, objects). */
+function toReviews(value: unknown): ProductReview[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((item: unknown) => {
+      const raw = isDocument(item) ? item : { text: item };
+      return {
+        name: toText(raw.name, 'Customer'),
+        text:
+          toText(raw.text) || toText(raw.testimonial) || toText(raw.comment),
+        rating: toOptionalNumber(raw.rating),
+      };
+    })
+    .filter((review) => review.text.trim());
+}
+
 export function normalizeProduct(raw: RawDocument): Product {
   const supplier = toText(raw.suppliers) || toText(raw.supplier);
 
   return {
     _id: toText(raw._id),
     name: toText(raw.name, 'Unnamed product'),
-    photo: toText(raw.photo) || '/images/logo-mask.png',
+    photo: toText(raw.photo) || PRODUCT_PLACEHOLDER,
     supplier,
     brand: toText(raw.brand) || supplier,
-    stock: toNumber(raw.stock),
+    stock: toOptionalNumber(raw.stock),
     price: toNumber(raw.price),
     category: toText(raw.category),
     discount: toNumber(raw.discount),
     rating: toOptionalNumber(raw.rating),
-    description: toText(raw.description) || undefined,
+    description: toText(raw.description).trim() || undefined,
+    reviews: toReviews(raw.reviews),
   };
 }
 
@@ -296,6 +321,34 @@ export async function authorizedRequest<T>(path: string, init?: RequestInit) {
     }
     throw error;
   }
+}
+
+function normalizeCart(raw: RawDocument): Cart {
+  return {
+    items: toArray(raw.items)
+      .filter((item) => isDocument(item.product))
+      .map((item) => ({
+        product: normalizeProduct(item.product as RawDocument),
+        quantity: toNumber(item.quantity),
+      }))
+      .filter((item) => item.product._id && item.quantity > 0),
+    totalAmount: toNumber(raw.totalAmount),
+  };
+}
+
+/** GET /cart → the current user's cart. */
+export async function getCart() {
+  return normalizeCart(await authorizedRequest<RawDocument>('/cart'));
+}
+
+/** PUT /cart/update sets the absolute quantity (0 removes the item). */
+export async function updateCartItem(productId: string, quantity: number) {
+  return normalizeCart(
+    await authorizedRequest<RawDocument>('/cart/update', {
+      method: 'PUT',
+      body: JSON.stringify({ productId, quantity }),
+    }),
+  );
 }
 
 /** GET /user/user-info → { name, email } of the token owner. */

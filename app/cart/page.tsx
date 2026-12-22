@@ -1,45 +1,29 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { FormEvent, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { ProductImage } from '@/components/product-image';
 import { authorizedRequest } from '@/lib/api';
+import {
+  EMPTY_CART_SNAPSHOT,
+  getCartSnapshot,
+  parseCart,
+  saveCart,
+  subscribeToCart,
+} from '@/lib/cart';
 import { isLoggedIn } from '@/lib/session';
-import type { CartItem } from '@/lib/types';
 import { formatPrice } from '@/lib/format';
-import { canOptimizeImage } from '@/lib/images';
-
-function readCartSnapshot() {
-  return window.localStorage.getItem('epharmacy_demo_cart') ?? '[]';
-}
-
-function readCart(snapshot: string): CartItem[] {
-  try {
-    return JSON.parse(snapshot) as CartItem[];
-  } catch {
-    return [];
-  }
-}
-
-function subscribeToCart(callback: () => void) {
-  window.addEventListener('storage', callback);
-  window.addEventListener('epharmacy-cart-change', callback);
-  return () => {
-    window.removeEventListener('storage', callback);
-    window.removeEventListener('epharmacy-cart-change', callback);
-  };
-}
 
 export default function CartPage() {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const cartSnapshot = useSyncExternalStore(
     subscribeToCart,
-    readCartSnapshot,
-    () => '[]',
+    getCartSnapshot,
+    () => EMPTY_CART_SNAPSHOT,
   );
-  const items = useMemo(() => readCart(cartSnapshot), [cartSnapshot]);
+  const items = useMemo(() => parseCart(cartSnapshot), [cartSnapshot]);
 
   const total = useMemo(
     () =>
@@ -50,16 +34,8 @@ export default function CartPage() {
     [items],
   );
 
-  const persist = (nextItems: CartItem[]) => {
-    window.localStorage.setItem(
-      'epharmacy_demo_cart',
-      JSON.stringify(nextItems),
-    );
-    window.dispatchEvent(new Event('epharmacy-cart-change'));
-  };
-
   const updateQuantity = (productId: string, quantity: number) => {
-    persist(
+    saveCart(
       items
         .map((item) =>
           item.product._id === productId ? { ...item, quantity } : item,
@@ -91,7 +67,7 @@ export default function CartPage() {
           paymentMethod: String(form.get('paymentMethod')),
         }),
       });
-      persist([]);
+      saveCart([]);
       setMessage('Order created successfully. Thank you!');
     } catch (error) {
       setMessage(
@@ -124,12 +100,11 @@ export default function CartPage() {
                 {items.map((item) => (
                   <article className="cart-item" key={item.product._id}>
                     <div className="cart-item__image">
-                      <Image
+                      <ProductImage
                         src={item.product.photo}
                         alt={item.product.name}
                         width={92}
                         height={92}
-                        unoptimized={!canOptimizeImage(item.product.photo)}
                       />
                     </div>
                     <div className="cart-item__main">
